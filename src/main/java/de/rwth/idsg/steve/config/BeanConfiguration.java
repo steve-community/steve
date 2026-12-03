@@ -49,6 +49,7 @@ import tools.jackson.datatype.joda.JodaModule;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.concurrent.TimeUnit;
 
 import static tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES;
 import static tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS;
@@ -206,10 +207,15 @@ public class BeanConfiguration implements WebMvcConfigurer {
 
     /**
      * Resource path for static content of the Web interface.
+     * Our static resources actually never change.
+     * Cache them, such that browser stops refetching the CSS, JS and images each time.
      */
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/static/**").addResourceLocations("static/");
+        registry.addResourceHandler("/static/**")
+            .addResourceLocations("static/")
+            .setCachePeriod((int) TimeUnit.HOURS.toSeconds(4))
+            .resourceChain(true);
     }
 
     // -------------------------------------------------------------------------

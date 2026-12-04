@@ -38,6 +38,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.CacheControl;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
@@ -207,15 +208,17 @@ public class BeanConfiguration implements WebMvcConfigurer {
 
     /**
      * Resource path for static content of the Web interface.
-     * Our static resources actually never change.
-     * Cache them, such that browser stops refetching the CSS, JS and images each time.
+     * <p>
+     * The URLs are not versioned, so the contents behind them change when SteVe is upgraded. Browsers may use their
+     * cached copy for 30 minutes without asking; after that they must revalidate (Last-Modified) and get either a
+     * 304 or the new file. This keeps pages that refresh frequently from refetching the CSS, JS and images each
+     * time, while limiting how long a browser can use outdated assets after an upgrade.
      */
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/static/**")
             .addResourceLocations("static/")
-            .setCachePeriod((int) TimeUnit.HOURS.toSeconds(4))
-            .resourceChain(true);
+            .setCacheControl(CacheControl.maxAge(30, TimeUnit.MINUTES).mustRevalidate());
     }
 
     // -------------------------------------------------------------------------

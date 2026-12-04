@@ -66,6 +66,26 @@ public class DateTimeEditorTest {
         }
     }
 
+    @Test
+    public void mvcUsesUtcWithNonUtcDefaultZone() {
+        DateTimeZone previousZone = DateTimeZone.getDefault();
+        DateTimeZone localZone = DateTimeZone.forID("Asia/Tokyo");
+        try {
+            DateTimeZone.setDefault(localZone);
+
+            DateTimeEditor editor = DateTimeEditor.forMvc();
+            editor.setAsText("2024-06-26 14:30");
+            DateTime expected = new DateTime(2024, 6, 26, 14, 30, DateTimeZone.UTC);
+            Assertions.assertEquals(expected, editor.getValue());
+
+            editor.setValue(expected.withZone(localZone));
+            Assertions.assertEquals("2024-06-26 14:30", editor.getAsText());
+        } finally {
+            DateTimeZone.setDefault(previousZone);
+        }
+    }
+
+
     private static Stream<Arguments> provideArgsForMvcTestToJava() {
         return Stream.of(
             Arguments.of(null, null),

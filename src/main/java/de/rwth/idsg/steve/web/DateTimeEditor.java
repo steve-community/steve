@@ -40,7 +40,7 @@ public class DateTimeEditor extends PropertyEditorSupport {
     private final DateTimeFormatter readFormatter;
 
     public static DateTimeEditor forMvc() {
-        DateTimeFormatter dtf = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm");
+        DateTimeFormatter dtf = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm").withZoneUTC();
         return new DateTimeEditor(dtf, dtf);
     }
 

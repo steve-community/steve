@@ -40,8 +40,13 @@ public class DateTimeEditor extends PropertyEditorSupport {
     private final DateTimeFormatter readFormatter;
 
     public static DateTimeEditor forMvc() {
-        DateTimeFormatter dtf = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm").withZoneUTC();
+        DateTimeFormatter dtf = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm");
         return new DateTimeEditor(dtf, dtf);
+    }
+
+    public static DateTimeEditor forOcppSchedule() {
+        DateTimeFormatter formatter = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm ZZ").withZoneUTC();
+        return new DateTimeEditor(formatter, formatter);
     }
 
     /**

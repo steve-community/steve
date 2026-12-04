@@ -20,6 +20,9 @@ package de.rwth.idsg.steve.web;
 
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
+import de.rwth.idsg.steve.web.dto.ChargingProfileForm;
+import de.rwth.idsg.steve.web.dto.ocpp.ReserveNowParams;
+import de.rwth.idsg.steve.web.dto.ocpp.UpdateFirmwareParams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.joda.time.DateTime;
@@ -53,6 +56,15 @@ public class GlobalControllerAdvice {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
         binder.registerCustomEditor(LocalDate.class, new LocalDateEditor());
         binder.registerCustomEditor(DateTime.class, DateTimeEditor.forMvc());
+        if (binder.getTarget() instanceof ChargingProfileForm) {
+            binder.registerCustomEditor(DateTime.class, "validFrom", DateTimeEditor.forOcppSchedule());
+            binder.registerCustomEditor(DateTime.class, "validTo", DateTimeEditor.forOcppSchedule());
+            binder.registerCustomEditor(DateTime.class, "startSchedule", DateTimeEditor.forOcppSchedule());
+        } else if (binder.getTarget() instanceof ReserveNowParams) {
+            binder.registerCustomEditor(DateTime.class, "expiry", DateTimeEditor.forOcppSchedule());
+        } else if (binder.getTarget() instanceof UpdateFirmwareParams) {
+            binder.registerCustomEditor(DateTime.class, "retrieveDateTime", DateTimeEditor.forOcppSchedule());
+        }
         binder.registerCustomEditor(ChargePointSelect.class, new ChargePointSelectEditor());
 
         binder.registerCustomEditor(List.class, "idList", batchInsertConverter);

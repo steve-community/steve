@@ -76,8 +76,8 @@ public class ApiAuthenticationManager implements AuthenticationManager, Authenti
         }
 
         return UsernamePasswordAuthenticationToken.authenticated(
-            authentication.getPrincipal(),
-            authentication.getCredentials(),
+            userDetails.getUsername(),
+            null,
             userDetails.getAuthorities()
         );
     }

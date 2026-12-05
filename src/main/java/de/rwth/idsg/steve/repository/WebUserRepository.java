@@ -20,7 +20,18 @@ package de.rwth.idsg.steve.repository;
 
 import jooq.steve.db.tables.records.WebUserRecord;
 
-public interface WebUserRepository  {
+import java.util.List;
+import java.util.function.Function;
+
+public interface WebUserRepository {
+
+    int insertAccount(WebUserRecord user);
+
+    List<WebUserRecord> listAccounts(int after, int limit);
+
+    WebUserRecord findAccount(int id);
+
+    <T> T withLockedAccounts(Function<List<WebUserRecord>, T> operation);
 
     void createUser(WebUserRecord user);
 

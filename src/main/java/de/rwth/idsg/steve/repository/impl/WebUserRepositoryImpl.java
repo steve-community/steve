@@ -64,8 +64,12 @@ public class WebUserRepositoryImpl implements WebUserRepository {
     }
 
     @Override
-    public List<WebUserRecord> listAccounts() {
-        return ctx.selectFrom(WEB_USER).orderBy(WEB_USER.WEB_USER_PK).fetch();
+    public List<WebUserRecord> listAccounts(int after, int limit) {
+        return ctx.selectFrom(WEB_USER)
+            .where(WEB_USER.WEB_USER_PK.gt(after))
+            .orderBy(WEB_USER.WEB_USER_PK)
+            .limit(limit)
+            .fetch();
     }
 
     @Override

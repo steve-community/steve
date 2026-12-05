@@ -191,12 +191,18 @@ public class WebUserService implements UserDetailsManager {
             .build();
     }
 
-    public List<WebUserAccount.Overview> listAccounts() {
-        return webUserRepository.listAccounts().stream().map(this::overview).toList();
+    public WebUserAccount.Page listAccounts(int after, int limit) {
+        if (after < 0 || limit < 1 || limit > 100) {
+            throw new SteveException.BadRequest("after must be non-negative and limit must be between 1 and 100");
+        }
+        var records = webUserRepository.listAccounts(after, limit + 1);
+        var items = records.stream().limit(limit).map(this::overview).toList();
+        Integer nextAfter = records.size() > limit ? items.getLast().id() : null;
+        return new WebUserAccount.Page(items, nextAfter);
     }
 
     public WebUserAccount.Overview getAccount(int id) {
-        WebUserRecord account = webUserRepository.findAccount(id);
+        var account = webUserRepository.findAccount(id);
         if (account == null) {
             throw new SteveException.NotFound("Account %s not found", id);
         }
@@ -228,7 +234,7 @@ public class WebUserService implements UserDetailsManager {
     }
 
     public WebUserAccount.Overview updateAccount(int id, WebUserAccount.Update request, String actor) {
-        JSON authorities = accountAuthorities(request.authorities());
+        var authorities = accountAuthorities(request.authorities());
         WebUserAccount.Overview result = webUserRepository.withLockedAccounts(accounts -> {
             WebUserRecord account = findAccount(accounts, id);
             if (!request.enabled() || !request.authorities().contains("ADMIN")) {

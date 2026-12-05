@@ -34,6 +34,15 @@ public final class WebUserAccount {
     public record Overview(int id, String username, boolean enabled, boolean apiAccess, List<String> authorities) {
     }
 
+    @Schema(name = "WebUserPage")
+    public record Page(
+        List<Overview> items,
+        @Schema(types = {"integer", "null"}, format = "int32",
+            description = "Pass this value as after for the next page. Null on the last page.")
+        Integer nextAfter
+    ) {
+    }
+
     @Schema(name = "WebUserCreate")
     public record Create(
         String username,

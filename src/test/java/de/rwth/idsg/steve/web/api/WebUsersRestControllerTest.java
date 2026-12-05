@@ -18,16 +18,23 @@
  */
 package de.rwth.idsg.steve.web.api;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
+import ch.qos.logback.core.read.ListAppender;
 import de.rwth.idsg.steve.config.ApiDocsConfiguration;
 import de.rwth.idsg.steve.config.SteveProperties;
 import org.jooq.DSLContext;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -39,7 +46,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 import static jooq.steve.db.Tables.WEB_USER;
@@ -112,7 +123,17 @@ public class WebUsersRestControllerTest {
         assertFalse(metadata.has("apiPassword"));
 
         String resource = BASE + "/" + metadata.get("id").asInt();
-        assertEquals(200, admin("GET", BASE, null).statusCode());
+        var page = mapper.readTree(admin("GET", BASE + "?limit=1", null).body());
+        assertEquals(1, page.get("items").size());
+        var cursor = page.get("nextAfter").asInt();
+        assertEquals(page.get("items").get(0).get("id").asInt(), cursor);
+
+        var next = mapper.readTree(admin("GET", BASE + "?limit=100&after=" + cursor, null).body());
+        assertTrue(next.get("items").valueStream().anyMatch(item -> item.get("id").equals(metadata.get("id"))));
+        assertTrue(next.get("nextAfter").isNull());
+        assertEquals(400, admin("GET", BASE + "?limit=101", null).statusCode());
+        assertEquals(400, admin("GET", BASE + "?limit=0", null).statusCode());
+        assertEquals(400, admin("GET", BASE + "?after=-1", null).statusCode());
         assertEquals(200, admin("GET", resource, null).statusCode());
         assertEquals(422, admin("POST", BASE, createBody).statusCode());
         assertEquals(400, admin("PUT", resource,
@@ -161,6 +182,31 @@ public class WebUsersRestControllerTest {
     }
 
     @Test
+    public void databaseDiagnosticsDoNotLogExceptionMessagesOrCauses() {
+        var logger = (Logger) LoggerFactory.getLogger(WebUsersRestController.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            var request = new MockHttpServletRequest("POST", BASE);
+            var error = new DataAccessException("sensitive SQL value",
+                new SQLException("sensitive driver message", "23000", 1062));
+            var response = new WebUsersRestController(null).databaseError(request, error);
+            assertEquals("Account operation failed", response.getMessage());
+
+            var event = appender.list.getFirst();
+            assertTrue(event.getFormattedMessage().contains("C23_INTEGRITY_CONSTRAINT_VIOLATION"));
+            var trace = ThrowableProxyUtil.asString(event.getThrowableProxy());
+            assertTrue(trace.contains("WebUsersRestControllerTest"));
+            assertFalse(trace.contains("sensitive"));
+            assertFalse(event.getFormattedMessage().contains("sensitive"));
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    @Test
     public void documentsTheOperationsAndWriteOnlyCredentials() throws Exception {
         var result = MockMvcBuilders.webAppContextSetup(context).build()
             .perform(get(ApiDocsConfiguration.API_DOCS_PATH + "/admin"))
@@ -179,6 +225,16 @@ public class WebUsersRestControllerTest {
         assertTrue(schemas.get("WebUserCreate").get("properties").get("password").get("writeOnly").asBoolean());
         assertTrue(schemas.get("WebUserUpdate").get("properties").get("apiPassword").get("writeOnly").asBoolean());
         assertFalse(schemas.get("WebUserOverview").get("properties").has("password"));
+
+        var published = mapper.readTree(Files.readString(Path.of("api-docs.json")));
+        for (String path : List.of(BASE, BASE + "/{webUserPk}", BASE + "/{webUserPk}/password")) {
+            assertEquals(paths.get(path), published.get("paths").get(path), path);
+        }
+        var publishedSchemas = published.get("components").get("schemas");
+        for (String name : List.of("Create", "Overview", "Page", "RotatePassword", "Update")) {
+            String schema = "WebUser" + name;
+            assertEquals(schemas.get(schema), publishedSchemas.get(schema), schema);
+        }
     }
 
     private HttpResponse<String> admin(String method, String route, String body) throws Exception {

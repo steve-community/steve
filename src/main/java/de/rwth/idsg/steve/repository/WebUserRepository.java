@@ -27,7 +27,7 @@ public interface WebUserRepository {
 
     int insertAccount(WebUserRecord user);
 
-    List<WebUserRecord> listAccounts();
+    List<WebUserRecord> listAccounts(int after, int limit);
 
     WebUserRecord findAccount(int id);
 

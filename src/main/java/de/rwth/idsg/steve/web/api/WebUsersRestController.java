@@ -21,6 +21,7 @@ package de.rwth.idsg.steve.web.api;
 import de.rwth.idsg.steve.service.WebUserService;
 import de.rwth.idsg.steve.web.dto.WebUserAccount;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -39,11 +40,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
-import java.util.List;
 
 @Tag(name = "web-user-controller", description = "Administrative operations for manager and API login accounts")
 @RestController
@@ -55,9 +56,14 @@ public class WebUsersRestController {
     private final WebUserService webUserService;
 
     @GetMapping
-    @Operation(summary = "List manager and API accounts")
-    public List<WebUserAccount.Overview> list() {
-        return webUserService.listAccounts();
+    @Operation(summary = "List manager and API accounts in ascending account ID order")
+    public WebUserAccount.Page list(
+        @Parameter(description = "Exclusive account ID cursor. Use nextAfter from the previous page.")
+        @RequestParam(defaultValue = "0") int after,
+        @Parameter(description = "Page size, from 1 to 100.")
+        @RequestParam(defaultValue = "50") int limit
+    ) {
+        return webUserService.listAccounts(after, limit);
     }
 
     @GetMapping("/{webUserPk}")
@@ -110,8 +116,13 @@ public class WebUsersRestController {
 
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    ApiControllerAdvice.ApiErrorResponse databaseError(HttpServletRequest request) {
-        log.error("Database operation failed for web account endpoint {}", request.getRequestURI());
+    ApiControllerAdvice.ApiErrorResponse databaseError(HttpServletRequest request, DataAccessException exception) {
+        // Database exception messages and causes can contain SQL values, including credential hashes.
+        var sanitized = new IllegalStateException("Web account database operation failed");
+        sanitized.setStackTrace(exception.getStackTrace());
+        log.error("Web account database operation failed: method={}, path={}, SQL state class={}, exception={}",
+            request.getMethod(), request.getRequestURI(), exception.sqlStateClass(),
+            exception.getClass().getSimpleName(), sanitized);
         return ApiControllerAdvice.createResponse(request.getRequestURI(), HttpStatus.INTERNAL_SERVER_ERROR,
             "Account operation failed");
     }

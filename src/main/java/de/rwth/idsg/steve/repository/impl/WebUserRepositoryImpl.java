@@ -26,7 +26,11 @@ import org.jooq.DSLContext;
 import org.jooq.JSON;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.function.Function;
+
 import static jooq.steve.db.Tables.WEB_USER;
+import static org.jooq.impl.DSL.using;
 import static org.jooq.impl.DSL.condition;
 import static org.jooq.impl.DSL.count;
 
@@ -43,13 +47,42 @@ public class WebUserRepositoryImpl implements WebUserRepository {
 
     @Override
     public void createUser(WebUserRecord user) {
-        ctx.insertInto(WEB_USER)
+        insertAccount(user);
+    }
+
+    @Override
+    public int insertAccount(WebUserRecord user) {
+        return ctx.insertInto(WEB_USER)
             .set(WEB_USER.USERNAME, user.getUsername())
             .set(WEB_USER.PASSWORD, user.getPassword())
             .set(WEB_USER.API_PASSWORD, user.getApiPassword())
             .set(WEB_USER.ENABLED, user.getEnabled())
             .set(WEB_USER.AUTHORITIES, user.getAuthorities())
-            .execute();
+            .returningResult(WEB_USER.WEB_USER_PK)
+            .fetchSingle()
+            .value1();
+    }
+
+    @Override
+    public List<WebUserRecord> listAccounts() {
+        return ctx.selectFrom(WEB_USER).orderBy(WEB_USER.WEB_USER_PK).fetch();
+    }
+
+    @Override
+    public WebUserRecord findAccount(int id) {
+        return ctx.selectFrom(WEB_USER).where(WEB_USER.WEB_USER_PK.eq(id)).fetchOne();
+    }
+
+    @Override
+    public <T> T withLockedAccounts(Function<List<WebUserRecord>, T> operation) {
+        return ctx.transactionResult(configuration -> {
+            var accounts = using(configuration).selectFrom(WEB_USER)
+                .orderBy(WEB_USER.WEB_USER_PK)
+                .forUpdate()
+                .fetch();
+            accounts.forEach(account -> account.attach(configuration));
+            return operation.apply(accounts);
+        });
     }
 
     @Override

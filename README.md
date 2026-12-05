@@ -39,6 +39,27 @@ Electric charge points using the following OCPP versions are supported:
 For Charging Station compatibility please check:
 https://github.com/steve-community/steve/wiki/Charging-Station-Compatibility
 
+## OCPP 1.6J message ordering
+
+A sender should wait for a matching `CALLRESULT`, `CALLERROR`, or timeout before sending its next
+`CALL` to the same peer. Each direction is independent, so a station and SteVe can each have a
+`CALL` in flight at the same time.
+
+SteVe processes inbound messages, outbound replies, and outbound calls through separate asynchronous
+[channels](src/main/java/de/rwth/idsg/steve/config/MessagingConfiguration.java).
+The [WebSocket session decorator](src/main/java/de/rwth/idsg/steve/ocpp/ws/ConcurrentWebSocketHandler.java)
+serializes transport writes on a session. SteVe does not currently wait for the response to one outbound
+`CALL` before sending another to the same station, and it accepts overlapping inbound calls.
+
+The [outbound pipeline](src/main/java/de/rwth/idsg/steve/ocpp/ws/pipeline/OutgoingPipeline.java) registers
+the response context before sending a `CALL` and removes it if sending fails. The
+[deserializer](src/main/java/de/rwth/idsg/steve/ocpp/ws/pipeline/Deserializer.java) matches replies by
+WebSocket session ID and OCPP message ID, and checks the response timeout against the frame's arrival time.
+
+If outbound ordering is implemented, the per-station queue should release the next call after a matching
+reply or timeout, and recover when sending fails or the session disconnects. Replies to station-initiated
+calls must be able to proceed while an outbound call is pending. See [#2126](https://github.com/steve-community/steve/issues/2126).
+
 # System Requirements
 
 SteVe requires 

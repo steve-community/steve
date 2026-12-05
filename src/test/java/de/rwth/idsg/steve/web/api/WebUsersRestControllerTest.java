@@ -39,6 +39,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
@@ -50,6 +51,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -227,6 +229,8 @@ public class WebUsersRestControllerTest {
         assertFalse(schemas.get("WebUserOverview").get("properties").has("password"));
 
         var published = mapper.readTree(Files.readString(Path.of("api-docs.json")));
+        assertUniqueOperationIds(spec);
+        assertUniqueOperationIds(published);
         for (String path : List.of(BASE, BASE + "/{webUserPk}", BASE + "/{webUserPk}/password")) {
             assertEquals(paths.get(path), published.get("paths").get(path), path);
         }
@@ -234,6 +238,18 @@ public class WebUsersRestControllerTest {
         for (String name : List.of("Create", "Overview", "Page", "RotatePassword", "Update")) {
             String schema = "WebUser" + name;
             assertEquals(schemas.get(schema), publishedSchemas.get(schema), schema);
+        }
+    }
+
+    private static void assertUniqueOperationIds(JsonNode document) {
+        var seen = new HashSet<String>();
+        for (var path : document.get("paths")) {
+            for (var operation : path) {
+                if (operation.hasNonNull("operationId")) {
+                    String id = operation.get("operationId").asText();
+                    assertTrue(seen.add(id), () -> "Duplicate OpenAPI operationId: " + id);
+                }
+            }
         }
     }
 

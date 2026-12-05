@@ -3144,7 +3144,7 @@
 		},
 		"/api/v1/webUsers": {
 			"get": {
-				"operationId": "list",
+				"operationId": "listWebUsers",
 				"parameters": [
 					{
 						"description": "Exclusive account ID cursor. Use nextAfter from the previous page.",
@@ -3227,7 +3227,7 @@
 				]
 			},
 			"post": {
-				"operationId": "create",
+				"operationId": "createWebUser",
 				"requestBody": {
 					"content": {
 						"application/json": {
@@ -3298,7 +3298,7 @@
 		},
 		"/api/v1/webUsers/{webUserPk}": {
 			"delete": {
-				"operationId": "delete",
+				"operationId": "deleteWebUser",
 				"parameters": [
 					{
 						"in": "path",
@@ -3361,7 +3361,7 @@
 				]
 			},
 			"get": {
-				"operationId": "get",
+				"operationId": "getWebUser",
 				"parameters": [
 					{
 						"in": "path",
@@ -3432,7 +3432,7 @@
 			},
 			"put": {
 				"description": "Requires an API password when enabling API access for the first time or after revocation.\nDisabling API access removes the API credential. Disabling the account denies subsequent API requests.\nExisting manager browser sessions are not invalidated.\n",
-				"operationId": "update",
+				"operationId": "updateWebUser",
 				"parameters": [
 					{
 						"in": "path",
@@ -3515,7 +3515,7 @@
 		"/api/v1/webUsers/{webUserPk}/password": {
 			"post": {
 				"description": "Provide a manager password, an API password, or both. An API password can be rotated when API access\nis enabled. Existing manager browser sessions are not invalidated.\n",
-				"operationId": "rotatePassword",
+				"operationId": "rotateWebUserPassword",
 				"parameters": [
 					{
 						"in": "path",

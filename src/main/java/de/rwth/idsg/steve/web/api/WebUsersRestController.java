@@ -56,7 +56,7 @@ public class WebUsersRestController {
     private final WebUserService webUserService;
 
     @GetMapping
-    @Operation(summary = "List manager and API accounts in ascending account ID order")
+    @Operation(operationId = "listWebUsers", summary = "List manager and API accounts in ascending account ID order")
     public WebUserAccount.Page list(
         @Parameter(description = "Exclusive account ID cursor. Use nextAfter from the previous page.")
         @RequestParam(defaultValue = "0") int after,
@@ -67,20 +67,20 @@ public class WebUsersRestController {
     }
 
     @GetMapping("/{webUserPk}")
-    @Operation(summary = "Get a manager or API account")
+    @Operation(operationId = "getWebUser", summary = "Get a manager or API account")
     public WebUserAccount.Overview get(@PathVariable int webUserPk) {
         return webUserService.getAccount(webUserPk);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a manager or API account")
+    @Operation(operationId = "createWebUser", summary = "Create a manager or API account")
     public WebUserAccount.Overview create(@Valid @RequestBody WebUserAccount.Create request, Principal principal) {
         return webUserService.createAccount(request, principal.getName());
     }
 
     @PutMapping("/{webUserPk}")
-    @Operation(summary = "Update account status, API access and authorities", description = """
+    @Operation(operationId = "updateWebUser", summary = "Update account status, API access and authorities", description = """
         Requires an API password when enabling API access for the first time or after revocation.
         Disabling API access removes the API credential. Disabling the account denies subsequent API requests.
         Existing manager browser sessions are not invalidated.
@@ -92,14 +92,14 @@ public class WebUsersRestController {
 
     @DeleteMapping("/{webUserPk}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete a manager or API account")
+    @Operation(operationId = "deleteWebUser", summary = "Delete a manager or API account")
     public void delete(@PathVariable int webUserPk, Principal principal) {
         webUserService.deleteAccount(webUserPk, principal.getName());
     }
 
     @PostMapping("/{webUserPk}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Rotate manager or API passwords", description = """
+    @Operation(operationId = "rotateWebUserPassword", summary = "Rotate manager or API passwords", description = """
         Provide a manager password, an API password, or both. An API password can be rotated when API access
         is enabled. Existing manager browser sessions are not invalidated.
         """)

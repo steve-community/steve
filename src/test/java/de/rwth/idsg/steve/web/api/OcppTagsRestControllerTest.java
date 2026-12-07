@@ -560,7 +560,7 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
             .andExpect(jsonPath("$.idTag").value("id-123"));
 
         verify(ocppTagService).updateOcppTag(formToCapture.capture());
-        OcppTagForm capturedForm = formToCapture.getValue();
+        var capturedForm = formToCapture.getValue();
 
         assertEquals(ocppTagPk, capturedForm.getOcppTagPk());
         assertEquals("id-123", capturedForm.getIdTag());

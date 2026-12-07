@@ -62,8 +62,8 @@ public class OcppTagRepositoryImplIT extends AbstractRepositoryITBase {
         String parentIdTag = insertTag("parent", null);
         String childIdTag = insertTag("child", parentIdTag);
 
-        Integer parentPk = getOcppTagPk(parentIdTag);
-        Integer childPk = getOcppTagPk(childIdTag);
+        var parentPk = getOcppTagPk(parentIdTag);
+        var childPk = getOcppTagPk(childIdTag);
 
         var details = assertNoDatabaseException(() -> repository.getDetails(childPk));
         Assertions.assertNotNull(details);
@@ -77,7 +77,7 @@ public class OcppTagRepositoryImplIT extends AbstractRepositoryITBase {
 
     @Test
     public void getDetailsMatchesOverview() {
-        Integer pk = getOcppTagPk(KNOWN_OCPP_TAG);
+        var pk = getOcppTagPk(KNOWN_OCPP_TAG);
 
         var form = new OcppTagQueryForm();
         form.setOcppTagPk(pk);

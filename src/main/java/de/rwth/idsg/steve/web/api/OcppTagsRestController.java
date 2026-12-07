@@ -19,7 +19,7 @@
 package de.rwth.idsg.steve.web.api;
 
 import de.rwth.idsg.steve.SteveException;
-import de.rwth.idsg.steve.repository.dto.OcppTag.OcppTagOverview;
+import de.rwth.idsg.steve.repository.dto.OcppTag;
 import de.rwth.idsg.steve.service.OcppTagService;
 import de.rwth.idsg.steve.utils.mapper.OcppTagFormMapper;
 import de.rwth.idsg.steve.web.api.ApiControllerAdvice.ApiErrorResponse;
@@ -49,7 +49,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
-
 import java.util.List;
 
 /**
@@ -83,7 +82,7 @@ public class OcppTagsRestController {
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @GetMapping(value = "")
-    public List<OcppTagOverview> get(@ParameterObject OcppTagQueryFormForApi params) {
+    public List<OcppTag.OcppTagOverview> get(@ParameterObject OcppTagQueryFormForApi params) {
         log.debug("Read request for query: {}", params);
 
         var response = ocppTagService.getOverview(params);
@@ -102,10 +101,10 @@ public class OcppTagsRestController {
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @GetMapping("/{ocppTagPk}")
-    public OcppTagOverview getOne(@PathVariable("ocppTagPk") Integer ocppTagPk) {
+    public OcppTag.OcppTagDetails getOne(@PathVariable("ocppTagPk") Integer ocppTagPk) {
         log.debug("Read request for ocppTagPk: {}", ocppTagPk);
 
-        var response = getOneInternal(ocppTagPk);
+        var response = ocppTagService.getDetails(ocppTagPk);
         log.debug("Read response: {}", response);
         return response;
     }
@@ -124,12 +123,12 @@ public class OcppTagsRestController {
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OcppTagOverview create(@RequestBody @Valid OcppTagForm params) {
+    public OcppTag.OcppTagDetails create(@RequestBody @Valid OcppTagForm params) {
         log.debug("Create request: {}", params);
 
         int ocppTagPk = ocppTagService.addOcppTag(params);
 
-        var response = getOneInternal(ocppTagPk);
+        var response = ocppTagService.getDetails(ocppTagPk);
         log.debug("Create response: {}", response);
         return response;
     }
@@ -145,13 +144,13 @@ public class OcppTagsRestController {
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @PutMapping("/{ocppTagPk}")
-    public OcppTagOverview update(@PathVariable("ocppTagPk") Integer ocppTagPk, @RequestBody @Valid OcppTagForm params) {
+    public OcppTag.OcppTagDetails update(@PathVariable("ocppTagPk") Integer ocppTagPk, @RequestBody @Valid OcppTagForm params) {
         params.setOcppTagPk(ocppTagPk); // the one from incoming params does not matter
         log.debug("Update request: {}", params);
 
         ocppTagService.updateOcppTag(params);
 
-        var response = getOneInternal(ocppTagPk);
+        var response = ocppTagService.getDetails(ocppTagPk);
         log.debug("Update response: {}", response);
         return response;
     }
@@ -167,7 +166,7 @@ public class OcppTagsRestController {
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @PatchMapping("/{ocppTagPk}/expire")
-    public OcppTagOverview expireTag(@PathVariable("ocppTagPk") Integer ocppTagPk) {
+    public OcppTag.OcppTagDetails expireTag(@PathVariable("ocppTagPk") Integer ocppTagPk) {
         log.debug("Expire request for ocppTagPk: {}", ocppTagPk);
 
         var record = ocppTagService.getRecord(ocppTagPk);
@@ -192,24 +191,13 @@ public class OcppTagsRestController {
         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @DeleteMapping("/{ocppTagPk}")
-    public OcppTagOverview delete(@PathVariable("ocppTagPk") Integer ocppTagPk) {
+    public OcppTag.OcppTagDetails delete(@PathVariable("ocppTagPk") Integer ocppTagPk) {
         log.debug("Delete request for ocppTagPk: {}", ocppTagPk);
 
-        var response = getOneInternal(ocppTagPk);
+        var response = ocppTagService.getDetails(ocppTagPk);
         ocppTagService.deleteOcppTag(ocppTagPk);
 
         log.debug("Delete response: {}", response);
         return response;
-    }
-
-    private OcppTagOverview getOneInternal(int ocppTagPk) {
-        OcppTagQueryFormForApi params = new OcppTagQueryFormForApi();
-        params.setOcppTagPk(ocppTagPk);
-
-        List<OcppTagOverview> results = ocppTagService.getOverview(params);
-        if (results.isEmpty()) {
-            throw new SteveException.NotFound("Could not find this ocppTag");
-        }
-        return results.get(0);
     }
 }

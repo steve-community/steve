@@ -18,6 +18,7 @@
  */
 package de.rwth.idsg.steve.service;
 
+import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.repository.OcppTagRepository;
 import de.rwth.idsg.steve.repository.dto.OcppTag;
 import de.rwth.idsg.steve.service.dto.AuthTagContext;
@@ -59,6 +60,14 @@ public class OcppTagService {
 
     public List<OcppTag.OcppTagOverview> getOverview(OcppTagQueryForm form) {
         return ocppTagRepository.getOverview(form);
+    }
+
+    public OcppTag.OcppTagDetails getDetails(int ocppTagPk) {
+        var details = ocppTagRepository.getDetails(ocppTagPk);
+        if (details == null) {
+            throw new SteveException.NotFound("Could not find this ocppTag");
+        }
+        return details;
     }
 
     public OcppTagActivityRecord getRecord(int ocppTagPk) {

@@ -22,6 +22,7 @@ import de.rwth.idsg.steve.repository.dto.OcppTag;
 import de.rwth.idsg.steve.web.dto.OcppTagForm;
 import de.rwth.idsg.steve.web.dto.OcppTagQueryForm;
 import jooq.steve.db.tables.records.OcppTagActivityRecord;
+import org.jetbrains.annotations.Nullable;
 import org.jooq.Result;
 
 import java.util.Collection;
@@ -34,6 +35,7 @@ import java.util.Map;
  */
 public interface OcppTagRepository {
     List<OcppTag.OcppTagOverview> getOverview(OcppTagQueryForm form);
+    @Nullable OcppTag.OcppTagDetails getDetails(int ocppTagPk);
 
     Result<OcppTagActivityRecord> getRecords();
     Result<OcppTagActivityRecord> getRecords(List<String> idTagList);

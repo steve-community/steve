@@ -6,7 +6,7 @@
 			"url": "https://github.com/steve-community/steve/blob/master/LICENSE.txt"
 		},
 		"title": "SteVe REST API Documentation",
-		"version": "3.15.0-SNAPSHOT"
+		"version": "3.16.0-SNAPSHOT"
 	},
 	"servers": [
 		{
@@ -239,7 +239,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OcppTagOverview"
+									"$ref": "#/components/schemas/OcppTagDetails"
 								}
 							}
 						},
@@ -321,7 +321,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OcppTagOverview"
+									"$ref": "#/components/schemas/OcppTagDetails"
 								}
 							}
 						},
@@ -401,7 +401,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OcppTagOverview"
+									"$ref": "#/components/schemas/OcppTagDetails"
 								}
 							}
 						},
@@ -491,7 +491,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OcppTagOverview"
+									"$ref": "#/components/schemas/OcppTagDetails"
 								}
 							}
 						},
@@ -573,7 +573,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/OcppTagOverview"
+									"$ref": "#/components/schemas/OcppTagDetails"
 								}
 							}
 						},
@@ -2549,6 +2549,22 @@
 								"SuspendedEV",
 								"SuspendedEVSE",
 								"Unavailable"
+							]
+						}
+					},
+					{
+						"description": "How to handle the status of connector 0 (the whole station) if it is more recent than the status of\nthe other connectors of the station.\n- ReplaceWithStation: return only connector 0 (default).\n- InheritFromStation: return the other connectors with the status of connector 0.\n- AsReported: no interpretation, return the latest status of every connector including 0.\n\nIn all cases, only the latest status per connector is returned (no history).\nThe status filter is applied to the result of this strategy.\n",
+						"in": "query",
+						"name": "connectorZeroStrategy",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"default": "ReplaceWithStation",
+							"description": "How to handle the status of connector 0 (the whole station) if it is more recent than the status of\nthe other connectors of the station.\n- ReplaceWithStation: return only connector 0 (default).\n- InheritFromStation: return the other connectors with the status of connector 0.\n- AsReported: no interpretation, return the latest status of every connector including 0.\n\nIn all cases, only the latest status per connector is returned (no history).\nThe status filter is applied to the result of this strategy.\n",
+							"enum": [
+								"AsReported",
+								"ReplaceWithStation",
+								"InheritFromStation"
 							]
 						}
 					}
@@ -4899,6 +4915,61 @@
 					"taskId": {
 						"type": "integer",
 						"format": "int32"
+					}
+				}
+			},
+			"OcppTagDetails": {
+				"type": "object",
+				"properties": {
+					"activeTransactionCount": {
+						"type": "integer",
+						"format": "int64",
+						"description": "The number of currently active transactions for this OCPP tag"
+					},
+					"blocked": {
+						"type": "boolean",
+						"description": "Is the OCPP tag blocked?"
+					},
+					"expiryDate": {
+						"type": "string",
+						"format": "date-time",
+						"description": "The date/time at which the OCPP tag will expire (if set)"
+					},
+					"idTag": {
+						"type": "string",
+						"description": "The OCPP tag"
+					},
+					"inTransaction": {
+						"type": "boolean",
+						"description": "Has the OCPP tag active transactions (i.e. ongoing charging sessions)?"
+					},
+					"maxActiveTransactionCount": {
+						"type": "integer",
+						"format": "int32",
+						"description": "The maximum number of active transactions allowed for this OCPP tag"
+					},
+					"note": {
+						"type": "string",
+						"description": "An additional note"
+					},
+					"ocppTagPk": {
+						"type": "integer",
+						"format": "int32",
+						"description": "PK of the OCPP tag"
+					},
+					"parentIdTag": {
+						"type": "string",
+						"description": "The parent OCPP tag of this OCPP tag"
+					},
+					"parentOcppTagPk": {
+						"type": "integer",
+						"format": "int32",
+						"description": "PK of the parent OCPP tag of this OCPP tag"
+					},
+					"userPk": {
+						"type": "integer",
+						"format": "int32",
+						"description": "PK of the user this OCPP tag belongs to (if any)"
 					}
 				}
 			},

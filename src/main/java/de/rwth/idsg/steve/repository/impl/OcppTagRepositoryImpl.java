@@ -20,6 +20,7 @@ package de.rwth.idsg.steve.repository.impl;
 
 import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.repository.OcppTagRepository;
+import de.rwth.idsg.steve.repository.dto.OcppTag;
 import de.rwth.idsg.steve.repository.dto.OcppTag.OcppTagOverview;
 import de.rwth.idsg.steve.web.dto.BooleanType;
 import de.rwth.idsg.steve.web.dto.OcppTagForm;
@@ -30,12 +31,12 @@ import jooq.steve.db.tables.records.OcppTagActivityRecord;
 import jooq.steve.db.tables.records.OcppTagRecord;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.JoinType;
-import org.jooq.Record11;
-import org.jooq.RecordMapper;
+import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.SelectQuery;
 import org.jooq.TableField;
@@ -67,33 +68,15 @@ import static jooq.steve.db.tables.UserOcppTag.USER_OCPP_TAG;
 @RequiredArgsConstructor
 public class OcppTagRepositoryImpl implements OcppTagRepository {
 
+    private static final OcppTagActivity PARENT_TABLE = OCPP_TAG_ACTIVITY.as("parent");
+    private static final UserOcppTag USER_OCPP_TAG_TABLE = USER_OCPP_TAG.as("user_ocpp_tag");
+
     private final DSLContext ctx;
 
     @Override
     @SuppressWarnings("unchecked")
     public List<OcppTagOverview> getOverview(OcppTagQueryForm form) {
-        SelectQuery selectQuery = ctx.selectQuery();
-        selectQuery.addFrom(OCPP_TAG_ACTIVITY);
-
-        OcppTagActivity parentTable = OCPP_TAG_ACTIVITY.as("parent");
-        UserOcppTag userOcppTagTable = USER_OCPP_TAG.as("user_ocpp_tag");
-
-        selectQuery.addSelect(
-                OCPP_TAG_ACTIVITY.OCPP_TAG_PK,
-                parentTable.OCPP_TAG_PK,
-                OCPP_TAG_ACTIVITY.ID_TAG,
-                OCPP_TAG_ACTIVITY.PARENT_ID_TAG,
-                OCPP_TAG_ACTIVITY.EXPIRY_DATE,
-                OCPP_TAG_ACTIVITY.IN_TRANSACTION,
-                OCPP_TAG_ACTIVITY.BLOCKED,
-                OCPP_TAG_ACTIVITY.MAX_ACTIVE_TRANSACTION_COUNT,
-                OCPP_TAG_ACTIVITY.ACTIVE_TRANSACTION_COUNT,
-                OCPP_TAG_ACTIVITY.NOTE,
-                userOcppTagTable.USER_PK
-        );
-
-        selectQuery.addJoin(parentTable, JoinType.LEFT_OUTER_JOIN, parentTable.ID_TAG.eq(OCPP_TAG_ACTIVITY.PARENT_ID_TAG));
-        selectQuery.addJoin(userOcppTagTable, JoinType.LEFT_OUTER_JOIN, userOcppTagTable.OCPP_TAG_PK.eq(OCPP_TAG_ACTIVITY.OCPP_TAG_PK));
+        var selectQuery = createOverviewQuery();
 
         if (form.isOcppTagPkSet()) {
             selectQuery.addConditions(OCPP_TAG_ACTIVITY.OCPP_TAG_PK.eq(form.getOcppTagPk()));
@@ -108,7 +91,7 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
         }
 
         if (form.isUserIdSet()) {
-            selectQuery.addConditions(userOcppTagTable.USER_PK.eq(form.getUserId()));
+            selectQuery.addConditions(USER_OCPP_TAG_TABLE.USER_PK.eq(form.getUserId()));
         }
 
         if (form.isNoteSet()) {
@@ -117,10 +100,10 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
 
         switch (form.getUserFilter()) {
             case OnlyTagsWithUser:
-                selectQuery.addConditions(userOcppTagTable.USER_PK.isNotNull());
+                selectQuery.addConditions(USER_OCPP_TAG_TABLE.USER_PK.isNotNull());
                 break;
             case OnlyTagsWithoutUser:
-                selectQuery.addConditions(userOcppTagTable.USER_PK.isNull());
+                selectQuery.addConditions(USER_OCPP_TAG_TABLE.USER_PK.isNull());
                 break;
             default:
                 break;
@@ -147,7 +130,20 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
         processBooleanType(selectQuery, OCPP_TAG_ACTIVITY.IN_TRANSACTION, form.getInTransaction());
         processBooleanType(selectQuery, OCPP_TAG_ACTIVITY.BLOCKED, form.getBlocked());
 
-        return selectQuery.fetch().map(new UserMapper());
+        return selectQuery.fetch(r -> fillOverview(new OcppTagOverview(), r));
+    }
+
+    @Override
+    public @Nullable OcppTag.OcppTagDetails getDetails(int ocppTagPk) {
+        var selectQuery = createOverviewQuery();
+        selectQuery.addConditions(OCPP_TAG_ACTIVITY.OCPP_TAG_PK.eq(ocppTagPk));
+
+        var r = selectQuery.fetchOne();
+        if (r == null) {
+            return null;
+        }
+
+        return fillOverview(new OcppTag.OcppTagDetails(), r);
     }
 
     @Override
@@ -317,24 +313,58 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
         return new ArrayList<>(List.of(activeTxCondition, blockedCondition, expiryCondition));
     }
 
-    private static class UserMapper
-            implements RecordMapper<Record11<Integer, Integer, String, String, DateTime, Boolean, Boolean, Integer, Long, String, Integer>, OcppTagOverview> {
-        @Override
-        public OcppTagOverview map(Record11<Integer, Integer, String, String, DateTime, Boolean, Boolean, Integer, Long, String, Integer> r) {
-            return OcppTagOverview.builder()
-                          .ocppTagPk(r.value1())
-                          .parentOcppTagPk(r.value2())
-                          .idTag(r.value3())
-                          .parentIdTag(r.value4())
-                          .expiryDate(r.value5())
-                          .expiryDateFormatted(humanize(r.value5()))
-                          .inTransaction(r.value6())
-                          .blocked(r.value7())
-                          .maxActiveTransactionCount(r.value8())
-                          .activeTransactionCount(r.value9())
-                          .note(r.value10())
-                          .userPk(r.value11())
-                          .build();
-        }
+    /**
+     * The columns of {@link OcppTagOverview}, without conditions. Callers may add columns and conditions.
+     */
+    private SelectQuery<Record> createOverviewQuery() {
+        var selectQuery = ctx.selectQuery();
+        selectQuery.addFrom(OCPP_TAG_ACTIVITY);
+
+        selectQuery.addSelect(
+            OCPP_TAG_ACTIVITY.OCPP_TAG_PK,
+            PARENT_TABLE.OCPP_TAG_PK,
+            OCPP_TAG_ACTIVITY.ID_TAG,
+            OCPP_TAG_ACTIVITY.PARENT_ID_TAG,
+            OCPP_TAG_ACTIVITY.EXPIRY_DATE,
+            OCPP_TAG_ACTIVITY.IN_TRANSACTION,
+            OCPP_TAG_ACTIVITY.BLOCKED,
+            OCPP_TAG_ACTIVITY.MAX_ACTIVE_TRANSACTION_COUNT,
+            OCPP_TAG_ACTIVITY.ACTIVE_TRANSACTION_COUNT,
+            OCPP_TAG_ACTIVITY.NOTE,
+            USER_OCPP_TAG_TABLE.USER_PK
+        );
+
+        selectQuery.addJoin(
+            PARENT_TABLE,
+            JoinType.LEFT_OUTER_JOIN,
+            PARENT_TABLE.ID_TAG.eq(OCPP_TAG_ACTIVITY.PARENT_ID_TAG)
+        );
+        selectQuery.addJoin(
+            USER_OCPP_TAG_TABLE,
+            JoinType.LEFT_OUTER_JOIN,
+            USER_OCPP_TAG_TABLE.OCPP_TAG_PK.eq(OCPP_TAG_ACTIVITY.OCPP_TAG_PK)
+        );
+
+        return selectQuery;
+    }
+
+    /**
+     * Sets the fields of {@link OcppTagOverview} from a record of {@link #createOverviewQuery()}. Shared by the
+     * overview and the details, so that a new field only needs to be added here.
+     */
+    private static <T extends OcppTagOverview> T fillOverview(T target, Record r) {
+        target.setOcppTagPk(r.get(OCPP_TAG_ACTIVITY.OCPP_TAG_PK))
+            .setParentOcppTagPk(r.get(PARENT_TABLE.OCPP_TAG_PK))
+            .setIdTag(r.get(OCPP_TAG_ACTIVITY.ID_TAG))
+            .setParentIdTag(r.get(OCPP_TAG_ACTIVITY.PARENT_ID_TAG))
+            .setExpiryDate(r.get(OCPP_TAG_ACTIVITY.EXPIRY_DATE))
+            .setExpiryDateFormatted(humanize(r.get(OCPP_TAG_ACTIVITY.EXPIRY_DATE)))
+            .setInTransaction(r.get(OCPP_TAG_ACTIVITY.IN_TRANSACTION))
+            .setBlocked(r.get(OCPP_TAG_ACTIVITY.BLOCKED))
+            .setMaxActiveTransactionCount(r.get(OCPP_TAG_ACTIVITY.MAX_ACTIVE_TRANSACTION_COUNT))
+            .setActiveTransactionCount(r.get(OCPP_TAG_ACTIVITY.ACTIVE_TRANSACTION_COUNT))
+            .setNote(r.get(OCPP_TAG_ACTIVITY.NOTE))
+            .setUserPk(r.get(USER_OCPP_TAG_TABLE.USER_PK));
+        return target;
     }
 }

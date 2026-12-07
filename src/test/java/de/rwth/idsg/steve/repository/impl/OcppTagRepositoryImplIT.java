@@ -18,6 +18,7 @@
  */
 package de.rwth.idsg.steve.repository.impl;
 
+import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.repository.OcppTagRepository;
 import de.rwth.idsg.steve.service.OcppTagService;
 import de.rwth.idsg.steve.web.dto.OcppTagForm;
@@ -54,6 +55,73 @@ public class OcppTagRepositoryImplIT extends AbstractRepositoryITBase {
     public void getOverview() {
         var rows = assertNoDatabaseException(() -> repository.getOverview(new OcppTagQueryForm()));
         Assertions.assertNotNull(rows);
+    }
+
+    @Test
+    public void getDetails() {
+        String parentIdTag = insertTag("parent", null);
+        String childIdTag = insertTag("child", parentIdTag);
+
+        Integer parentPk = getOcppTagPk(parentIdTag);
+        Integer childPk = getOcppTagPk(childIdTag);
+
+        var details = assertNoDatabaseException(() -> repository.getDetails(childPk));
+        Assertions.assertNotNull(details);
+        Assertions.assertAll(
+            () -> Assertions.assertEquals(childPk, details.getOcppTagPk()),
+            () -> Assertions.assertEquals(childIdTag, details.getIdTag()),
+            () -> Assertions.assertEquals(parentPk, details.getParentOcppTagPk()),
+            () -> Assertions.assertEquals(parentIdTag, details.getParentIdTag())
+        );
+    }
+
+    @Test
+    public void getDetailsMatchesOverview() {
+        Integer pk = getOcppTagPk(KNOWN_OCPP_TAG);
+
+        var form = new OcppTagQueryForm();
+        form.setOcppTagPk(pk);
+        var overview = repository.getOverview(form);
+        Assertions.assertEquals(1, overview.size());
+
+        var details = assertNoDatabaseException(() -> repository.getDetails(pk));
+        Assertions.assertNotNull(details);
+
+        var row = overview.get(0);
+        Assertions.assertAll(
+            () -> Assertions.assertEquals(row.getOcppTagPk(), details.getOcppTagPk()),
+            () -> Assertions.assertEquals(row.getIdTag(), details.getIdTag()),
+            () -> Assertions.assertEquals(row.getUserPk(), details.getUserPk()),
+            () -> Assertions.assertEquals(row.getParentOcppTagPk(), details.getParentOcppTagPk()),
+            () -> Assertions.assertEquals(row.getParentIdTag(), details.getParentIdTag()),
+            () -> Assertions.assertEquals(row.isInTransaction(), details.isInTransaction()),
+            () -> Assertions.assertEquals(row.isBlocked(), details.isBlocked()),
+            () -> Assertions.assertEquals(row.getExpiryDate(), details.getExpiryDate()),
+            () -> Assertions.assertEquals(row.getExpiryDateFormatted(), details.getExpiryDateFormatted()),
+            () -> Assertions.assertEquals(row.getMaxActiveTransactionCount(), details.getMaxActiveTransactionCount()),
+            () -> Assertions.assertEquals(row.getActiveTransactionCount(), details.getActiveTransactionCount()),
+            () -> Assertions.assertEquals(row.getNote(), details.getNote())
+        );
+    }
+
+    @Test
+    public void getDetailsUnknownPkReturnsNull() {
+        var details = assertNoDatabaseException(() -> repository.getDetails(-1));
+        Assertions.assertNull(details);
+    }
+
+    @Test
+    public void getDetailsUnknownPkThrowsNotFoundInService() {
+        Assertions.assertThrows(SteveException.NotFound.class, () -> ocppTagService.getDetails(-1));
+    }
+
+    private Integer getOcppTagPk(String idTag) {
+        Integer pk = dslContext.select(OCPP_TAG.OCPP_TAG_PK)
+            .from(OCPP_TAG)
+            .where(OCPP_TAG.ID_TAG.eq(idTag))
+            .fetchOne(OCPP_TAG.OCPP_TAG_PK);
+        Assertions.assertNotNull(pk);
+        return pk;
     }
 
     @Test

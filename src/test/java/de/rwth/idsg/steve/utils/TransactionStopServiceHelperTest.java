@@ -162,4 +162,40 @@ public class TransactionStopServiceHelperTest {
 
         Assertions.assertTrue(TransactionStopServiceHelper.isEnergyValue(value));
     }
+
+    @Test
+    public void testIsEnergy_unknownFormatString() {
+        var value = TransactionMeterValue.builder()
+            .value("22")
+            .format("raw")
+            .unit("Wh")
+            .measurand("Energy.Active.Import.Register")
+            .build();
+
+        Assertions.assertFalse(TransactionStopServiceHelper.isEnergyValue(value));
+    }
+
+    @Test
+    public void testIsEnergy_unknownMeasurandString() {
+        var value = TransactionMeterValue.builder()
+            .value("22")
+            .format("Raw")
+            .unit("Wh")
+            .measurand("power.active.import")
+            .build();
+
+        Assertions.assertFalse(TransactionStopServiceHelper.isEnergyValue(value));
+    }
+
+    @Test
+    public void testIsEnergy_unknownUnitString() {
+        var value = TransactionMeterValue.builder()
+            .value("22")
+            .format("Raw")
+            .unit("KWh")
+            .measurand("Energy.Active.Import.Register")
+            .build();
+
+        Assertions.assertFalse(TransactionStopServiceHelper.isEnergyValue(value));
+    }
 }

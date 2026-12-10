@@ -74,9 +74,15 @@ public class TransactionStopServiceHelper {
 
         // edge case handling for format
         {
-            ValueFormat format = Strings.isNullOrEmpty(v.getFormat())
-                ? ValueFormat.RAW
-                : ValueFormat.fromValue(v.getFormat());
+            ValueFormat format;
+            try {
+                format = Strings.isNullOrEmpty(v.getFormat())
+                    ? ValueFormat.RAW
+                    : ValueFormat.fromValue(v.getFormat());
+            } catch (IllegalArgumentException e) {
+                // unknown format string (e.g. hand-imported data). we cannot make any sense of this entry.
+                return false;
+            }
 
             // if the format is "SignedData", we cannot make any sense of this entry. we don't know how to decode it.
             // https://github.com/steve-community/steve/issues/816
@@ -87,9 +93,15 @@ public class TransactionStopServiceHelper {
 
         // edge case handling for measurand
         {
-            Measurand measurand = Strings.isNullOrEmpty(v.getMeasurand())
-                ? Measurand.ENERGY_ACTIVE_IMPORT_REGISTER
-                : Measurand.fromValue(v.getMeasurand());
+            Measurand measurand;
+            try {
+                measurand = Strings.isNullOrEmpty(v.getMeasurand())
+                    ? Measurand.ENERGY_ACTIVE_IMPORT_REGISTER
+                    : Measurand.fromValue(v.getMeasurand());
+            } catch (IllegalArgumentException e) {
+                // unknown measurand string (e.g. hand-imported data). not an energy reading we can classify.
+                return false;
+            }
 
             if (Measurand.ENERGY_ACTIVE_IMPORT_REGISTER != measurand) {
                 return false;
@@ -98,9 +110,15 @@ public class TransactionStopServiceHelper {
 
         // edge case handling for unit
         {
-            UnitOfMeasure unit = Strings.isNullOrEmpty(v.getUnit())
-                ? UnitOfMeasure.WH
-                : UnitOfMeasure.fromValue(v.getUnit());
+            UnitOfMeasure unit;
+            try {
+                unit = Strings.isNullOrEmpty(v.getUnit())
+                    ? UnitOfMeasure.WH
+                    : UnitOfMeasure.fromValue(v.getUnit());
+            } catch (IllegalArgumentException e) {
+                // unknown unit string (e.g. hand-imported data). not an energy reading we can classify.
+                return false;
+            }
 
             if (!isWHOrKWH(unit)) {
                 return false;

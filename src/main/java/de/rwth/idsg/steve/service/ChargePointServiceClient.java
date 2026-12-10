@@ -233,8 +233,15 @@ public class ChargePointServiceClient {
                 @Override
                 public void success(CommunicationTask<?, ConfigurationStatus> task, String chargeBoxId, ConfigurationStatus response) {
                     if (response == ACCEPTED) {
+                        // only the station that accepted, not every selected station
+                        var respondingStation = ocpp15AndAboveStations.stream()
+                            .filter(cps -> cps.getChargeBoxId().equals(chargeBoxId))
+                            .toList();
+                        if (respondingStation.isEmpty()) {
+                            return;
+                        }
                         var params = new GetConfigurationParams();
-                        params.setChargePointSelectList(ocpp15AndAboveStations);
+                        params.setChargePointSelectList(respondingStation);
                         getConfiguration(params);
                     }
                 }

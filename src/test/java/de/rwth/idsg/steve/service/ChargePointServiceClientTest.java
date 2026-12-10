@@ -22,13 +22,17 @@ import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.ocpp.ChargePointServiceInvokerImpl;
 import de.rwth.idsg.steve.ocpp.CommunicationTask;
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
+import de.rwth.idsg.steve.ocpp.task.ChangeConfigurationTask;
+import de.rwth.idsg.steve.ocpp.task.GetConfigurationTask;
 import de.rwth.idsg.steve.repository.CertificateRepository;
 import de.rwth.idsg.steve.repository.ChargingProfileRepository;
 import de.rwth.idsg.steve.repository.EventRepository;
 import de.rwth.idsg.steve.repository.ReservationRepository;
 import de.rwth.idsg.steve.repository.TaskStore;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
+import de.rwth.idsg.steve.web.dto.ocpp.ChangeConfigurationParams;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
+import ocpp.cp._2015._10.ConfigurationStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -37,12 +41,17 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -72,6 +81,9 @@ public class ChargePointServiceClientTest {
     @InjectMocks
     private ChargePointServiceClient client;
 
+    /** An executor that processes the work on the calling thread. */
+    private final TaskExecutor directExecutor = Runnable::run;
+
     @Test
     public void clearCache_storesTaskBeforeSchedulingIt() {
         var params = new MultipleChargePointSelect();
@@ -85,5 +97,39 @@ public class ChargePointServiceClientTest {
         order.verify(taskStore).add(taskCaptor.capture());
         order.verify(taskExecutor).execute(any(Runnable.class));
         assertEquals(42, taskId);
+    }
+
+    @Test
+    public void changeConfiguration_followUpQueriesOnlyTheRespondingStation() {
+        var ocppProperties = mock(SteveProperties.Ocpp.class);
+        when(steveProperties.getOcpp()).thenReturn(ocppProperties);
+        when(ocppProperties.isOcttQuirksEnabled()).thenReturn(false);
+
+        // process the scheduled communication on the calling thread
+        ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
+
+        var params = new ChangeConfigurationParams();
+        params.setChargePointSelectList(List.of(
+            new ChargePointSelect(OcppProtocol.V_16_JSON, "station-a"),
+            new ChargePointSelect(OcppProtocol.V_16_JSON, "station-b")));
+
+        client.changeConfiguration(params);
+
+        var changeTaskCaptor = ArgumentCaptor.forClass(ChangeConfigurationTask.class);
+        verify(invoker, times(2)).changeConfiguration(any(), changeTaskCaptor.capture());
+        var changeTask = changeTaskCaptor.getAllValues().get(0);
+
+        // station-a accepts the configuration change
+        changeTask.success("station-a", ConfigurationStatus.ACCEPTED);
+
+        // the follow-up snapshot must target the responding station only,
+        // not every selected station once per accepted response
+        var followUpCaptor = ArgumentCaptor.forClass(GetConfigurationTask.class);
+        verify(invoker, times(1)).getConfiguration(any(), followUpCaptor.capture());
+        var stations = followUpCaptor.getValue().getParams().getChargePointSelectList()
+            .stream()
+            .map(ChargePointSelect::getChargeBoxId)
+            .toList();
+        assertEquals(List.of("station-a"), stations);
     }
 }

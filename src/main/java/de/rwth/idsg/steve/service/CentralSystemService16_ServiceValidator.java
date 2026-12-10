@@ -135,7 +135,10 @@ public class CentralSystemService16_ServiceValidator {
             results.addHard("stop.timestamp is in the future");
         }
 
-        if (Integer.parseInt(thisTx.getStartValue()) > stopParams.getMeterStop()) {
+        // start_value is a VARCHAR column and hand-imported data can carry
+        // non-integer values; skip the comparison instead of failing the stop
+        Integer startValue = tryParseInt(thisTx.getStartValue());
+        if (startValue != null && startValue > stopParams.getMeterStop()) {
             results.addHard("meterStart is greater than meterStop");
         }
 
@@ -254,6 +257,14 @@ public class CentralSystemService16_ServiceValidator {
             log.error("{} validation hard error: {}", results.messageName, error)
         );
         return results;
+    }
+
+    private static Integer tryParseInt(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public static final class ValidationResults {

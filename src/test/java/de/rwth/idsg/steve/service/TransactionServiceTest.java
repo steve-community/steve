@@ -26,6 +26,7 @@ import de.rwth.idsg.steve.repository.dto.MeterPublicKeySources;
 import de.rwth.idsg.steve.repository.dto.Transaction;
 import de.rwth.idsg.steve.repository.dto.TransactionContext;
 import de.rwth.idsg.steve.repository.dto.TransactionMeterValue;
+import de.rwth.idsg.steve.repository.dto.UpdateTransactionParams;
 import de.rwth.idsg.steve.service.eichrecht.EichrechtService;
 import de.rwth.idsg.steve.service.eichrecht.model.output.SignedMeterData;
 import de.rwth.idsg.steve.service.eichrecht.model.output.SignedMeterData.Encoding;
@@ -35,6 +36,7 @@ import ocpp.cs._2012._06.UnitOfMeasure;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 import java.nio.charset.StandardCharsets;
@@ -121,6 +123,32 @@ public class TransactionServiceTest {
         Assertions.assertNotNull(last);
         Assertions.assertEquals("1200", last.getValue());
         Assertions.assertEquals(t2, last.getValueTimestamp());
+    }
+
+    @Test
+    public void stop_toleratesNonIntegerStartValueInNextTransaction() {
+        // start_value is a VARCHAR column and hand-imported CSV data can
+        // carry values like "123.0"; the comparison against the next
+        // transaction's start value must not throw a NumberFormatException
+        var nextTx = new jooq.steve.db.tables.records.TransactionStartRecord();
+        nextTx.setTransactionPk(43);
+        nextTx.setStartValue("123.0");
+        nextTx.setStartTimestamp(START_TIMESTAMP.plusMinutes(1));
+
+        var context = new TransactionContext(transactionDetails(), List.of(), nextTx);
+
+        var repository = Mockito.mock(TransactionRepository.class);
+        Mockito.when(repository.getContext(TRANSACTION_PK, true)).thenReturn(context);
+        var ocppServerRepository = Mockito.mock(OcppServerRepository.class);
+        var service = new TransactionService(new EichrechtService(), repository, ocppServerRepository);
+
+        service.stop(TRANSACTION_PK);
+
+        var paramsCaptor = ArgumentCaptor.forClass(UpdateTransactionParams.class);
+        Mockito.verify(ocppServerRepository).updateTransaction(paramsCaptor.capture());
+        // the next transaction's start value could not be parsed, so the
+        // transaction keeps its own start value as the stop value
+        Assertions.assertEquals(START_VALUE, paramsCaptor.getValue().getStopMeterValue());
     }
 
     @Test

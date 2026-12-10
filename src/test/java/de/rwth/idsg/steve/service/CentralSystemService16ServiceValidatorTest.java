@@ -330,6 +330,18 @@ public class CentralSystemService16ServiceValidatorTest {
     }
 
     @Test
+    public void validateStop_nonIntegerStartValue_isTolerated() {
+        // start_value is a VARCHAR column and hand-imported CSV data can
+        // carry values like "123.0"; the meter comparison must skip it
+        // instead of throwing a NumberFormatException
+        var tx = tx("123.0", DateTime.parse("2026-02-17T09:00:00Z"), null, null, null);
+        var params = stopParams(DateTime.parse("2026-02-17T10:00:00Z"), "200");
+        var result = validator.validateStop(tx, params, DIFFERENT_PARENTS);
+
+        assertValid(result);
+    }
+
+    @Test
     public void validateStop_validStationStop_returnsValidResult() {
         var tx = tx("100", DateTime.parse("2026-02-17T09:00:00Z"), null, null, null);
         var params = stopParams(DateTime.parse("2026-02-17T10:00:00Z"), "200");

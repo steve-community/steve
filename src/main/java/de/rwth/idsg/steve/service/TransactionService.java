@@ -227,7 +227,12 @@ public class TransactionService {
         if (nextTx != null) {
             // some charging stations do not reset the meter value counter after each transaction and
             // continue counting. in such cases, use the value of subsequent transaction's start value
-            if (Integer.parseInt(nextTx.getStartValue()) > Integer.parseInt(thisTx.getStartValue())) {
+            //
+            // start_value is a VARCHAR column and hand-imported data can carry non-integer
+            // values; skip the comparison instead of failing the transaction stop
+            Integer nextStartValue = tryParseInt(nextTx.getStartValue());
+            Integer thisStartValue = tryParseInt(thisTx.getStartValue());
+            if (nextStartValue != null && thisStartValue != null && nextStartValue > thisStartValue) {
                 return TerminationValues.builder()
                                         .stopValue(nextTx.getStartValue())
                                         .stopTimestamp(nextTx.getStartTimestamp())
@@ -316,6 +321,14 @@ public class TransactionService {
         return UnitOfMeasure.K_WH.value().equals(meterValue.getUnit())
             ? kWhStringToWhDouble(meterValue.getValue())
             : Double.parseDouble(meterValue.getValue());
+    }
+
+    private static Integer tryParseInt(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @Builder

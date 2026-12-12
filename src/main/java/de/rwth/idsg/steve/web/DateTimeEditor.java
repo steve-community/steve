@@ -44,6 +44,11 @@ public class DateTimeEditor extends PropertyEditorSupport {
         return new DateTimeEditor(dtf, dtf);
     }
 
+    public static DateTimeEditor forOcppSchedule() {
+        DateTimeFormatter formatter = DateTimeFormat.forPattern("yyyy-MM-dd HH:mm ZZ").withZoneUTC();
+        return new DateTimeEditor(formatter, formatter);
+    }
+
     /**
      * Uses full ISO 8601 date time format, e.g. "2024-08-25T14:30:00.000Z".
      * - Writes: The same as Joda DateTime's toString() method {@link AbstractInstant#toString()}

@@ -18,14 +18,16 @@
  */
 package de.rwth.idsg.steve.service;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
+import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.repository.WebUserRepository;
+import de.rwth.idsg.steve.web.dto.WebUserAccount;
 import jooq.steve.db.tables.records.WebUserRecord;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.jooq.JSON;
+import org.jooq.exception.IntegrityConstraintViolationException;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.access.AccessDeniedException;
@@ -44,11 +46,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashSet;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated;
@@ -61,22 +63,15 @@ import static org.springframework.security.core.context.SecurityContextHolder.ge
  * @since 15.08.2024
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class WebUserService implements UserDetailsManager {
-
-    // Because Guava's cache does not accept a null value
-    private static final UserDetails DUMMY_USER = new User("#", "#", Collections.emptyList());
 
     private final ObjectMapper jacksonObjectMapper;
     private final WebUserRepository webUserRepository;
     private final SteveProperties steveProperties;
     private final PasswordEncoder passwordEncoder;
     private final SecurityContextHolderStrategy securityContextHolderStrategy = getContextHolderStrategy();
-
-    private final Cache<String, UserDetails> userCache = CacheBuilder.newBuilder()
-        .expireAfterWrite(10, TimeUnit.MINUTES) // TTL
-        .maximumSize(100)
-        .build();
 
     @EventListener
     public void afterStart(ContextRefreshedEvent event) {
@@ -163,20 +158,6 @@ public class WebUserService implements UserDetailsManager {
             .build();
     }
 
-    public UserDetails loadUserByUsernameForApi(String username) {
-        try {
-            UserDetails userExt = userCache.get(username, () -> {
-                UserDetails user = this.loadUserByUsernameForApiInternal(username);
-                // map null to dummy
-                return (user == null) ? DUMMY_USER : user;
-            });
-            // map dummy back to null
-            return (userExt == DUMMY_USER) ? null : userExt;
-        } catch (ExecutionException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     public void deleteUser(int webUserPk) {
         webUserRepository.deleteUser(webUserPk);
     }
@@ -190,7 +171,7 @@ public class WebUserService implements UserDetailsManager {
         return count != null && count > 0;
     }
 
-    private UserDetails loadUserByUsernameForApiInternal(String username) {
+    public UserDetails loadUserByUsernameForApi(String username) {
         WebUserRecord record = webUserRepository.loadUserByUsername(username);
         if (record == null) {
             return null;
@@ -208,6 +189,152 @@ public class WebUserService implements UserDetailsManager {
             .disabled(!record.getEnabled())
             .authorities(fromJson(record.getAuthorities()))
             .build();
+    }
+
+    public WebUserAccount.Page listAccounts(int after, int limit) {
+        if (after < 0 || limit < 1 || limit > 100) {
+            throw new SteveException.BadRequest("after must be non-negative and limit must be between 1 and 100");
+        }
+        var records = webUserRepository.listAccounts(after, limit + 1);
+        var items = records.stream().limit(limit).map(this::overview).toList();
+        Integer nextAfter = records.size() > limit ? items.getLast().id() : null;
+        return new WebUserAccount.Page(items, nextAfter);
+    }
+
+    public WebUserAccount.Overview getAccount(int id) {
+        var account = webUserRepository.findAccount(id);
+        if (account == null) {
+            throw new SteveException.NotFound("Account %s not found", id);
+        }
+        return overview(account);
+    }
+
+    public WebUserAccount.Overview createAccount(WebUserAccount.Create request, String actor) {
+        String username = request.username();
+        if (StringUtils.isBlank(username) || username.length() > 500 || !username.equals(username.strip())
+            || username.contains(":") || username.codePoints().anyMatch(Character::isISOControl)) {
+            throw new SteveException.BadRequest("Invalid username");
+        }
+        WebUserRecord account = new WebUserRecord()
+            .setUsername(username)
+            .setPassword(encodePassword(request.password()))
+            .setApiPassword(resolveApiPassword(request.apiAccess(), request.apiPassword(), null))
+            .setEnabled(request.enabled())
+            .setAuthorities(accountAuthorities(request.authorities()));
+        try {
+            account.setWebUserPk(webUserRepository.insertAccount(account));
+        } catch (IntegrityConstraintViolationException exception) {
+            if (webUserRepository.userExists(username)) {
+                throw new SteveException.AlreadyExists("Account %s already exists", username);
+            }
+            throw exception;
+        }
+        log.info("Web account {} created by {}", account.getWebUserPk(), actor);
+        return overview(account);
+    }
+
+    public WebUserAccount.Overview updateAccount(int id, WebUserAccount.Update request, String actor) {
+        var authorities = accountAuthorities(request.authorities());
+        WebUserAccount.Overview result = webUserRepository.withLockedAccounts(accounts -> {
+            WebUserRecord account = findAccount(accounts, id);
+            if (!request.enabled() || !request.authorities().contains("ADMIN")) {
+                protectLastAdministrator(accounts, account);
+            }
+            account.setEnabled(request.enabled());
+            account.setAuthorities(authorities);
+            account.setApiPassword(resolveApiPassword(request.apiAccess(), request.apiPassword(), account.getApiPassword()));
+            account.update();
+            return overview(account);
+        });
+        log.info("Web account {} updated by {}", id, actor);
+        return result;
+    }
+
+    public void deleteAccount(int id, String actor) {
+        webUserRepository.withLockedAccounts(accounts -> {
+            WebUserRecord account = findAccount(accounts, id);
+            if (actor.equalsIgnoreCase(account.getUsername())) {
+                throw new SteveException.BadRequest("Cannot delete your own account");
+            }
+            protectLastAdministrator(accounts, account);
+            account.delete();
+            return null;
+        });
+        log.info("Web account {} deleted by {}", id, actor);
+    }
+
+    public void rotateAccountPassword(int id, WebUserAccount.RotatePassword request, String actor) {
+        if (request.password() == null && request.apiPassword() == null) {
+            throw new SteveException.BadRequest("Provide a manager password or an API password");
+        }
+        String password = request.password() == null ? null : encodePassword(request.password());
+        String apiPassword = request.apiPassword() == null ? null : encodePassword(request.apiPassword());
+        webUserRepository.withLockedAccounts(accounts -> {
+            WebUserRecord account = findAccount(accounts, id);
+            if (password != null) {
+                account.setPassword(password);
+            }
+            if (apiPassword != null) {
+                if (account.getApiPassword() == null) {
+                    throw new SteveException.BadRequest("API access is disabled for this account");
+                }
+                account.setApiPassword(apiPassword);
+            }
+            account.update();
+            return null;
+        });
+        log.info("Credentials for web account {} rotated by {}", id, actor);
+    }
+
+    private WebUserAccount.Overview overview(WebUserRecord account) {
+        return new WebUserAccount.Overview(account.getWebUserPk(), account.getUsername(), account.getEnabled(),
+            account.getApiPassword() != null, List.of(fromJson(account.getAuthorities())));
+    }
+
+    private static WebUserRecord findAccount(List<WebUserRecord> accounts, int id) {
+        return accounts.stream()
+            .filter(account -> account.getWebUserPk() == id)
+            .findFirst()
+            .orElseThrow(() -> new SteveException.NotFound("Account %s not found", id));
+    }
+
+    private void protectLastAdministrator(List<WebUserRecord> accounts, WebUserRecord account) {
+        if (isEnabledAdministrator(account)
+            && accounts.stream().noneMatch(other -> other != account && isEnabledAdministrator(other))) {
+            throw new SteveException.BadRequest("Cannot remove the last enabled administrator");
+        }
+    }
+
+    private boolean isEnabledAdministrator(WebUserRecord account) {
+        return account.getEnabled() && List.of(fromJson(account.getAuthorities())).contains("ADMIN");
+    }
+
+    private JSON accountAuthorities(Set<String> authorities) {
+        if (authorities == null || authorities.stream().anyMatch(authority -> !"ADMIN".equals(authority))) {
+            throw new SteveException.BadRequest("Only the ADMIN authority is supported");
+        }
+        return toJson(AuthorityUtils.createAuthorityList(authorities.toArray(String[]::new)));
+    }
+
+    private String resolveApiPassword(boolean apiAccess, String password, String existingHash) {
+        if (!apiAccess) {
+            if (password != null) {
+                throw new SteveException.BadRequest("API access must be enabled to set an API password");
+            }
+            return null;
+        }
+        if (password == null && existingHash != null) {
+            return existingHash;
+        }
+        return encodePassword(password);
+    }
+
+    private String encodePassword(String password) {
+        if (StringUtils.isBlank(password) || password.codePointCount(0, password.length()) < 12
+            || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new SteveException.BadRequest("Passwords must have at least 12 characters and at most 72 bytes");
+        }
+        return passwordEncoder.encode(password);
     }
 
     private WebUserRecord toWebUserRecord(UserDetails user) {

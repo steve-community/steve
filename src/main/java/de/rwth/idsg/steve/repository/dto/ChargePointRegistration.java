@@ -21,13 +21,14 @@ package de.rwth.idsg.steve.repository.dto;
 import de.rwth.idsg.steve.ocpp.OcppSecurityProfile;
 import de.rwth.idsg.steve.utils.JsonUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum;
+import ocpp.cs._2015._10.RegistrationStatus;
 import org.jetbrains.annotations.NotNull;
 import tools.jackson.databind.node.ObjectNode;
 
 public record ChargePointRegistration(
     int chargeBoxPk,
     String chargeBoxId,
-    String registrationStatus,
+    RegistrationStatus registrationStatus,
     OcppSecurityProfile securityProfile,
     String hashedAuthPassword,
     @NotNull ObjectNode ocppConfiguration,

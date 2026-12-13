@@ -53,6 +53,10 @@ import ocpp.cs._2015._10.StatusNotificationRequest;
 import ocpp.cs._2015._10.StatusNotificationResponse;
 import ocpp.cs._2015._10.StopTransactionRequest;
 import ocpp.cs._2015._10.StopTransactionResponse;
+import org.apache.cxf.ws.addressing.AddressingProperties;
+import org.apache.cxf.ws.addressing.EndpointReferenceUtils;
+import org.apache.cxf.ws.addressing.JAXWSAConstants;
+import org.awaitility.Awaitility;
 import org.joda.time.DateTime;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
@@ -65,11 +69,15 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.test.context.ActiveProfiles;
 
+import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.WebServiceException;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static de.rwth.idsg.steve.utils.Helpers.getForOcpp16;
 import static de.rwth.idsg.steve.utils.Helpers.getPath;
@@ -194,6 +202,75 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertTrue(chargePointService.getChargeBoxIds().contains(chargeBoxId));
     }
 
+    /**
+     * The station must be in DB before the (async) endpoint address update, which happens for BootNotification as well.
+     */
+    @Test
+    public void testAutoRegisterStoresEndpointAddressWithFirstBoot() {
+        steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
+
+        String chargeBoxId = getRandomString();
+        String endpointAddress = "http://localhost:12345/" + chargeBoxId;
+
+        CentralSystemService client = getForOcpp16(path);
+
+        AddressingProperties addressing = new AddressingProperties();
+        addressing.setFrom(EndpointReferenceUtils.getEndpointReference(endpointAddress));
+        ((BindingProvider) client).getRequestContext().put(JAXWSAConstants.CLIENT_ADDRESSING_PROPERTIES, addressing);
+
+        BootNotificationResponse boot = client.bootNotification(
+                new BootNotificationRequest()
+                        .withChargePointVendor(getRandomString())
+                        .withChargePointModel(getRandomString()),
+                chargeBoxId);
+        Assertions.assertEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
+
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+            Assertions.assertEquals(
+                endpointAddress,
+                databasePreparer.getCBDetails(chargeBoxId).getChargeBox().getEndpointAddress()
+            )
+        );
+    }
+
+    @Test
+    public void testInvalidChargeBoxIdIsNotAutoRegistered() {
+        steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
+
+        CentralSystemService client = getForOcpp16(path);
+        String withBoot = getRandomString() + "/<boot>";
+        String withoutBoot = getRandomString() + "/<heartbeat>";
+
+        Assertions.assertThrows(WebServiceException.class, () -> client.bootNotification(
+                new BootNotificationRequest()
+                        .withChargePointVendor(getRandomString())
+                        .withChargePointModel(getRandomString()),
+                withBoot));
+
+        Assertions.assertThrows(WebServiceException.class, () -> client.heartbeat(new HeartbeatRequest(), withoutBoot));
+
+        List<String> registeredIds = chargePointService.getChargeBoxIds();
+        Assertions.assertFalse(registeredIds.contains(withBoot));
+        Assertions.assertFalse(registeredIds.contains(withoutBoot));
+
+        Assertions.assertTrue(chargePointService.getUnknownChargePoints()
+                                                .stream()
+                                                .map(UnidentifiedIncomingObject::getKey)
+                                                .noneMatch(it -> it.equals(withBoot) || it.equals(withoutBoot)));
+    }
+
+    /**
+     * Same as WebSocket handshake: The id must be valid, even if the station is already in database.
+     */
+    @Test
+    public void testInvalidChargeBoxIdIsRejectedEvenIfRegistered() {
+        CentralSystemService client = getForOcpp16(path);
+        String chargeBoxId = getRandomString() + "/1";
+        chargePointService.addChargePointList(List.of(chargeBoxId));
+
+        Assertions.assertThrows(WebServiceException.class, () -> client.heartbeat(new HeartbeatRequest(), chargeBoxId));
+    }
+
     @Test
     public void testUnregisteredCPIsRemembered() {
         Assertions.assertFalse(steveProperties.getOcpp().isAutoRegisterUnknownStations());
@@ -210,12 +287,14 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertThrows(WebServiceException.class, () -> client.heartbeat(new HeartbeatRequest(), withoutBoot));
 
-        List<String> unknownIds = chargePointService.getUnknownChargePoints()
-                                                    .stream()
-                                                    .map(UnidentifiedIncomingObject::getKey)
-                                                    .toList();
-        Assertions.assertTrue(unknownIds.contains(withBoot));
-        Assertions.assertTrue(unknownIds.contains(withoutBoot));
+        Map<String, Integer> attempts = chargePointService.getUnknownChargePoints()
+                                                          .stream()
+                                                          .collect(Collectors.toMap(
+                                                              UnidentifiedIncomingObject::getKey,
+                                                              UnidentifiedIncomingObject::getNumberOfAttempts
+                                                          ));
+        Assertions.assertEquals(1, attempts.get(withBoot));
+        Assertions.assertEquals(1, attempts.get(withoutBoot));
 
         List<String> registeredIds = chargePointService.getChargeBoxIds();
         Assertions.assertFalse(registeredIds.contains(withBoot));

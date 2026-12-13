@@ -36,6 +36,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.Optional;
 
+import static ocpp.cs._2015._10.RegistrationStatus.ACCEPTED;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -88,7 +89,7 @@ public class SecurityProfileValidatorTest {
         ObjectNode emptyNode = JsonObjectMapper.INSTANCE.getMapper().createObjectNode();
 
         ChargePointRegistration toReturn = stationExistsInDB
-            ? new ChargePointRegistration(-1, "chargeBoxId", "Accepted", securityProfile, authPasswordInDB, emptyNode, "serialNumber")
+            ? new ChargePointRegistration(-1, "chargeBoxId", ACCEPTED, securityProfile, authPasswordInDB, emptyNode, "serialNumber")
             : null;
 
         when(chargePointService.getRegistrationDirect(any())).thenReturn(Optional.ofNullable(toReturn));

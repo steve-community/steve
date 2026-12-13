@@ -256,15 +256,6 @@ public class ChargePointService {
         return chargePointRepository.getRegistration(chargeBoxId);
     }
 
-    /**
-     * Delegates to {@link #getRegistration(String)} on purpose, instead of reading from DB directly: SOAP stations have
-     * no handshake, so this is the only place where they are auto-registered (if enabled) or remembered as unknown.
-     */
-    public Optional<RegistrationStatus> getRegistrationStatus(String chargeBoxId) {
-        return getRegistration(chargeBoxId)
-            .map(it -> RegistrationStatus.fromValue(it.registrationStatus()));
-    }
-
     public Optional<ChargePointRegistration> getRegistration(String chargeBoxId) {
         Lock l = isRegisteredLocks.get(chargeBoxId);
         l.lock();

@@ -27,6 +27,8 @@ import de.rwth.idsg.steve.repository.dto.ConnectorStatus;
 import de.rwth.idsg.steve.repository.dto.Reservation;
 import de.rwth.idsg.steve.repository.dto.Transaction;
 import de.rwth.idsg.steve.service.CentralSystemService16_Service;
+import de.rwth.idsg.steve.service.ChargePointService;
+import de.rwth.idsg.steve.service.dto.UnidentifiedIncomingObject;
 import de.rwth.idsg.steve.utils.__DatabasePreparer__;
 import jooq.steve.db.tables.records.TransactionRecord;
 import lombok.extern.slf4j.Slf4j;
@@ -92,6 +94,8 @@ public class OperationalSoapOCPP16Test {
     @Autowired
     private SteveProperties steveProperties;
     @Autowired
+    private ChargePointService chargePointService;
+    @Autowired
     private DSLContext dslContext;
 
     private __DatabasePreparer__ databasePreparer;
@@ -106,6 +110,7 @@ public class OperationalSoapOCPP16Test {
 
     @AfterEach
     public void teardown() {
+        steveProperties.getOcpp().setAutoRegisterUnknownStations(false);
         databasePreparer.cleanUp();
     }
 
@@ -147,6 +152,74 @@ public class OperationalSoapOCPP16Test {
                 new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG),
                 getRandomString());
         });
+    }
+
+    /**
+     * https://github.com/steve-community/steve/issues/2196
+     */
+    @Test
+    public void testAutoRegisterWithBootNotification() {
+        steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
+
+        CentralSystemService client = getForOcpp16(path);
+        String chargeBoxId = getRandomString();
+        String vendor = getRandomString();
+
+        BootNotificationResponse boot = client.bootNotification(
+                new BootNotificationRequest()
+                        .withChargePointVendor(vendor)
+                        .withChargePointModel(getRandomString()),
+                chargeBoxId);
+
+        Assertions.assertNotNull(boot);
+        Assertions.assertEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
+
+        ChargePoint.Details details = databasePreparer.getCBDetails(chargeBoxId);
+        Assertions.assertEquals(vendor, details.getChargeBox().getChargePointVendor());
+
+        Assertions.assertNotNull(client.heartbeat(new HeartbeatRequest(), chargeBoxId));
+    }
+
+    /**
+     * https://github.com/steve-community/steve/issues/2196
+     */
+    @Test
+    public void testAutoRegisterWithoutBootNotification() {
+        steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
+
+        CentralSystemService client = getForOcpp16(path);
+        String chargeBoxId = getRandomString();
+
+        Assertions.assertNotNull(client.heartbeat(new HeartbeatRequest(), chargeBoxId));
+        Assertions.assertTrue(chargePointService.getChargeBoxIds().contains(chargeBoxId));
+    }
+
+    @Test
+    public void testUnregisteredCPIsRemembered() {
+        Assertions.assertFalse(steveProperties.getOcpp().isAutoRegisterUnknownStations());
+
+        CentralSystemService client = getForOcpp16(path);
+        String withBoot = getRandomString();
+        String withoutBoot = getRandomString();
+
+        client.bootNotification(
+                new BootNotificationRequest()
+                        .withChargePointVendor(getRandomString())
+                        .withChargePointModel(getRandomString()),
+                withBoot);
+
+        Assertions.assertThrows(WebServiceException.class, () -> client.heartbeat(new HeartbeatRequest(), withoutBoot));
+
+        List<String> unknownIds = chargePointService.getUnknownChargePoints()
+                                                    .stream()
+                                                    .map(UnidentifiedIncomingObject::getKey)
+                                                    .toList();
+        Assertions.assertTrue(unknownIds.contains(withBoot));
+        Assertions.assertTrue(unknownIds.contains(withoutBoot));
+
+        List<String> registeredIds = chargePointService.getChargeBoxIds();
+        Assertions.assertFalse(registeredIds.contains(withBoot));
+        Assertions.assertFalse(registeredIds.contains(withoutBoot));
     }
 
     @Test

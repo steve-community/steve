@@ -227,10 +227,31 @@ public class DeserializerTest {
     }
 
     /**
+     * If there are no required fields, a null payload is as good as an empty one.
+     */
+    @Test
+    public void testNullResponsePayloadWithoutRequiredFields() throws Exception {
+        String sessionId = UUID.randomUUID().toString();
+        String messageId = "null-payload";
+        FutureResponseContext responseContext = new FutureResponseContext(null, UpdateFirmwareResponse.class);
+        Deserializer deserializer = createDeserializerWith(storeReturning(sessionId, messageId, responseContext));
+
+        CommunicationContext.DeserializationResult result = deserializer.accept(inbound(
+            sessionId,
+            Instant.now(),
+            "[3,\"" + messageId + "\",null]"
+        ));
+
+        CommunicationContext.InResult inResult = Assertions.assertInstanceOf(CommunicationContext.InResult.class, result);
+        Assertions.assertInstanceOf(UpdateFirmwareResponse.class, inResult.result().getPayload());
+    }
+
+    /**
      * The exception must carry the context. Otherwise, the task is not informed and never finishes.
      */
     @ParameterizedTest
     @ValueSource(strings = {
+        "null", // is treated as an empty object
         "{}", // required field is missing
         "{\"status\":null}", // required field is null
         "{\"status\":\"Foo\"}", // unknown enum value

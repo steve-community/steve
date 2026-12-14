@@ -18,17 +18,20 @@
  */
 package de.rwth.idsg.steve.ocpp.ws.custom;
 
-import tools.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import ocpp.cs._2012._06.MeterValue;
 
 import java.util.List;
 
 /**
+ * Work around broken charging station implementations, that set the field name wrongfully to "values" rather than the
+ * correct "value". We accept both.
+ *
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 27.04.2015
  */
 public abstract class MeterValue15Mixin {
 
-    @JsonDeserialize(using = MeterValue15Deserializer.class)
-    List<MeterValue> values;
+    @JsonAlias("values")
+    List<MeterValue.Value> value;
 }

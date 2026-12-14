@@ -21,7 +21,7 @@ package de.rwth.idsg.steve.ocpp.ws.ocpp15;
 import de.rwth.idsg.steve.ocpp.ws.custom.EnumMixin;
 import de.rwth.idsg.steve.ocpp.ws.custom.EnumProcessor;
 import de.rwth.idsg.steve.ocpp.ws.custom.MeterValue15Mixin;
-import ocpp.cs._2012._06.MeterValuesRequest;
+import ocpp.cs._2012._06.MeterValue;
 import tools.jackson.core.Version;
 import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.module.SimpleModule;
@@ -42,7 +42,7 @@ public class Ocpp15JacksonModule extends SimpleModule {
     public void setupModule(JacksonModule.SetupContext sc) {
         super.setupModule(sc);
 
-        sc.setMixIn(MeterValuesRequest.class, MeterValue15Mixin.class);
+        sc.setMixIn(MeterValue.class, MeterValue15Mixin.class);
 
         EnumProcessor.apply(
                 Arrays.asList(

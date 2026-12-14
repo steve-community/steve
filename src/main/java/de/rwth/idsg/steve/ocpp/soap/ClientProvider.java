@@ -19,11 +19,13 @@
 package de.rwth.idsg.steve.ocpp.soap;
 
 import com.oneandone.compositejks.SslContextBuilder;
+import de.rwth.idsg.steve.config.OcppConfiguration;
 import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.apache.cxf.endpoint.Client;
 import org.apache.cxf.frontend.ClientProxy;
 import org.apache.cxf.jaxws.JaxWsProxyFactoryBean;
 import org.apache.cxf.transport.http.HTTPConduit;
+import org.apache.cxf.validation.BeanValidationOutInterceptor;
 import org.apache.cxf.ws.addressing.WSAddressingFeature;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.boot.web.server.Ssl;
@@ -40,9 +42,12 @@ import jakarta.xml.ws.soap.SOAPBinding;
 @Component
 public class ClientProvider {
 
+    private final BeanValidationOutInterceptor responseValidator;
     @Nullable private final TLSClientParameters tlsClientParams;
 
     public ClientProvider(ServerProperties serverProperties) {
+        this.responseValidator = OcppConfiguration.beanValidationOutInterceptor();
+
         Ssl ssl = serverProperties.getSsl();
         try {
             tlsClientParams = create(ssl);
@@ -65,14 +70,16 @@ public class ClientProvider {
         return clientObject;
     }
 
-    private static JaxWsProxyFactoryBean getBean(String endpointAddress) {
+    private JaxWsProxyFactoryBean getBean(String endpointAddress) {
         JaxWsProxyFactoryBean f = new JaxWsProxyFactoryBean();
         f.setBindingId(SOAPBinding.SOAP12HTTP_BINDING);
         f.getFeatures().add(LoggingFeatureProxy.INSTANCE.get());
         f.getFeatures().add(new WSAddressingFeature());
+        f.getInInterceptors().add(responseValidator);
         f.setAddress(endpointAddress);
         return f;
     }
+
 
     private static TLSClientParameters create(Ssl ssl) throws Exception {
         if (ssl == null || !ssl.isEnabled()) {

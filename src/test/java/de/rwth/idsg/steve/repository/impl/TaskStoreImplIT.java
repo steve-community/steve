@@ -24,6 +24,7 @@ import de.rwth.idsg.steve.ocpp.task.ClearCacheTask;
 import de.rwth.idsg.steve.repository.TaskStore;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
+import ocpp.cp._2015._10.ClearCacheStatus;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -109,7 +110,7 @@ public class TaskStoreImplIT extends AbstractRepositoryITBase {
         params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_16_JSON, "station")));
         var task = new ClearCacheTask(params);
         if (finished) {
-            task.addNewResponse("station", "response");
+            task.success("station", ClearCacheStatus.ACCEPTED);
         }
         return task;
     }

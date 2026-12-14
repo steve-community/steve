@@ -24,7 +24,6 @@ import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.utils.StringUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.ChargePointSelection;
-import lombok.AccessLevel;
 import lombok.Getter;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -36,8 +35,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Contains the context for a request/response communication and callbacks for handling responses/errors.
@@ -59,16 +60,10 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
 
     private final Map<String, OcppVersion> versionMap;
     private final Map<String, RequestResult> resultMap;
-    private final int resultSize;
+    private final Set<String> completedStations = ConcurrentHashMap.newKeySet(); // with a response or an error
 
     private final DateTime startTimestamp = DateTime.now();
-    private DateTime endTimestamp;
-
-    private final AtomicInteger errorCount = new AtomicInteger(0);
-    private final AtomicInteger responseCount = new AtomicInteger(0);
-
-    @Getter(AccessLevel.NONE) // disable getter generation
-    private final Object lockObject = new Object();
+    private volatile DateTime endTimestamp;
 
     // The default initial capacity is 10. We probably won't need that much.
     private final ArrayList<OcppCallback<RESPONSE>> callbackList = new ArrayList<>(2);
@@ -87,14 +82,13 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     CommunicationTask(S params, TaskOrigin origin, String caller, Map<String, String> customDetails) {
         List<ChargePointSelect> cpsList = params.getChargePointSelectList();
 
-        this.resultSize = cpsList.size();
         this.origin = origin;
         this.caller = caller;
         this.params = params;
         this.customDetails = customDetails;
 
-        resultMap = new HashMap<>(resultSize);
-        versionMap = new HashMap<>(resultSize);
+        resultMap = new HashMap<>(cpsList.size());
+        versionMap = new HashMap<>(cpsList.size());
         for (ChargePointSelect cps : cpsList) {
             resultMap.put(cps.getChargeBoxId(), new RequestResult());
             versionMap.put(cps.getChargeBoxId(), cps.getOcppProtocol().getVersion());
@@ -109,49 +103,23 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     }
 
     public boolean isFinished() {
-        synchronized (lockObject) {
-            return endTimestamp != null;
-        }
+        return endTimestamp != null;
     }
 
     public void addNewResponse(String chargeBoxId, String response) {
         resultMap.get(chargeBoxId).setResponse(response);
-
-        synchronized (lockObject) {
-            if (resultSize == (errorCount.get() + responseCount.incrementAndGet())) {
-                endTimestamp = DateTime.now();
-            }
-        }
     }
 
     public void addNewError(String chargeBoxId, String errorMessage) {
         resultMap.get(chargeBoxId).setErrorMessage(errorMessage);
-
-        synchronized (lockObject) {
-            if (resultSize == (errorCount.incrementAndGet() + responseCount.get())) {
-                endTimestamp = DateTime.now();
-            }
-        }
     }
 
     public void success(String chargeBoxId, RESPONSE response) {
-        for (OcppCallback<RESPONSE> c : callbackList) {
-            try {
-                c.success(this, chargeBoxId, response);
-            } catch (Exception e) {
-                log.error("Exception occurred in OcppCallback", e);
-            }
-        }
+        complete(chargeBoxId, c -> c.success(this, chargeBoxId, response));
     }
 
     public void failed(String chargeBoxId, Exception exception) {
-        for (OcppCallback<RESPONSE> c : callbackList) {
-            try {
-                c.failed(this, chargeBoxId, exception);
-            } catch (Exception e) {
-                log.error("Exception occurred in OcppCallback", e);
-            }
-        }
+        complete(chargeBoxId, c -> c.failed(this, chargeBoxId, exception));
     }
 
     /**
@@ -159,12 +127,36 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
      * from charging stations. This iterates through all registered callbacks, not just the default one.
      */
     public void success(String chargeBoxId, OcppJsonError error) {
-        for (OcppCallback<RESPONSE> c : callbackList) {
-            try {
-                c.success(this, chargeBoxId, error);
-            } catch (Exception e) {
-                log.error("Exception occurred in OcppCallback", e);
+        complete(chargeBoxId, c -> c.success(this, chargeBoxId, error));
+    }
+
+    /**
+     * Only the first result of a station counts. There can be more, because CXF reports some failures twice: it calls
+     * the handler and throws the exception.
+     *
+     * A station is completed only after its callbacks are done. Otherwise, another station could finish the task while
+     * the result of this one is still being recorded.
+     */
+    private void complete(String chargeBoxId, Consumer<OcppCallback<RESPONSE>> callbackAction) {
+        synchronized (resultMap.get(chargeBoxId)) { // one result at a time per station
+            if (completedStations.contains(chargeBoxId)) {
+                log.warn("Ignoring another result of station '{}'", chargeBoxId);
+                return;
             }
+
+            for (OcppCallback<RESPONSE> c : callbackList) {
+                try {
+                    callbackAction.accept(c);
+                } catch (Exception e) {
+                    log.error("Exception occurred in OcppCallback", e);
+                }
+            }
+
+            completedStations.add(chargeBoxId);
+        }
+
+        if (completedStations.size() == resultMap.size()) {
+            endTimestamp = DateTime.now();
         }
     }
 

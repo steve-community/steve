@@ -31,6 +31,7 @@ import java.util.HexFormat;
 import static de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum.AuthorizationKey;
 import static de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum.SecurityProfile;
 import static ocpp.cp._2015._10.ConfigurationStatus.ACCEPTED;
+import static ocpp.cp._2015._10.ConfigurationStatus.REBOOT_REQUIRED;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -110,8 +111,9 @@ public class ChangeConfigurationTask extends CommunicationTask<ChangeConfigurati
         return res -> {
             try {
                 var status = res.get().getStatus();
-                if (status == ACCEPTED) {
-                    updateDatabaseAfterAccepted(chargeBoxId);
+                // REBOOT_REQUIRED also means that the station changed the value. it will be in effect after the reboot.
+                if (status == ACCEPTED || status == REBOOT_REQUIRED) {
+                    updateDatabase(chargeBoxId);
                 }
                 success(chargeBoxId, status);
             } catch (Exception e) {
@@ -120,7 +122,7 @@ public class ChangeConfigurationTask extends CommunicationTask<ChangeConfigurati
         };
     }
 
-    private void updateDatabaseAfterAccepted(String chargeBoxId) {
+    private void updateDatabase(String chargeBoxId) {
         if (AuthorizationKey.name().equals(params.getKey())) {
             chargePointService.updateBasicAuthPassword(chargeBoxId, params.getValue());
 

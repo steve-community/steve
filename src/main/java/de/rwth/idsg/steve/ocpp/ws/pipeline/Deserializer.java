@@ -161,13 +161,7 @@ public class Deserializer {
         RequestType req;
         try {
             parser.nextToken();
-            JsonNode requestPayload = parser.readValueAsTree();
-
-            // https://github.com/steve-community/steve/issues/1109
-            if (requestPayload instanceof NullNode) {
-                requestPayload = new ObjectNode(JsonNodeFactory.instance);
-            }
-
+            JsonNode requestPayload = readPayload(parser);
             req = mapper.treeToValue(requestPayload, clazz);
         } catch (ConstraintViolationException | DatabindException e) {
             log.error("Exception occurred", e);
@@ -199,9 +193,9 @@ public class Deserializer {
         ResponseType res;
         try {
             parser.nextToken();
-            JsonNode responsePayload = parser.readValueAsTree();
+            JsonNode responsePayload = readPayload(parser);
             res = mapper.treeToValue(responsePayload, responseContext.getResponseClass());
-        } catch (JacksonException e) {
+        } catch (JacksonException | ConstraintViolationException e) {
             throw new CommunicationContext.JsonResponseInvalidException("Deserialization of incoming response payload failed", e, responseContext);
         }
 
@@ -257,6 +251,18 @@ public class Deserializer {
         error.setErrorDetails(details);
 
         return new CommunicationContext.InError(inMsg, error, responseContext);
+    }
+
+    /**
+     * Treat null as an empty object. Whether the message can be empty is decided by the validation of its fields.
+     *
+     * https://github.com/steve-community/steve/issues/1109
+     */
+    private static JsonNode readPayload(JsonParser parser) {
+        JsonNode payload = parser.readValueAsTree();
+        return (payload instanceof NullNode)
+            ? new ObjectNode(JsonNodeFactory.instance)
+            : payload;
     }
 
     private static String getDetails(Exception e) {

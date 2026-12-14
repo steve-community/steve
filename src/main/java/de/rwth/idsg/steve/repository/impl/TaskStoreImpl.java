@@ -61,7 +61,7 @@ public class TaskStoreImpl implements TaskStore {
                                                  .origin(r.getOrigin())
                                                  .start(r.getStartTimestamp())
                                                  .end(r.getEndTimestamp())
-                                                 .responseCount(r.getResponseCount().get())
+                                                 .completedCount(r.getCompletedStations().size())
                                                  .requestCount(r.getResultMap().size())
                                                  .build();
                           })

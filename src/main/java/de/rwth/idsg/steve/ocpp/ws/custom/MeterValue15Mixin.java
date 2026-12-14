@@ -18,17 +18,26 @@
  */
 package de.rwth.idsg.steve.ocpp.ws.custom;
 
-import tools.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import ocpp.cs._2012._06.MeterValue;
 
-import java.util.List;
+import java.util.Collection;
 
 /**
+ * Work around broken charging station implementations, that set the field name wrongfully to "values" rather than the
+ * correct "value". We accept both. If a message contains both, the values are combined.
+ *
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 27.04.2015
  */
 public abstract class MeterValue15Mixin {
 
-    @JsonDeserialize(using = MeterValue15Deserializer.class)
-    List<MeterValue> values;
+    /**
+     * This relies on the implementation of {@link MeterValue#withValue(Collection)} in ocpp-jaxb: Jackson calls it once
+     * per field name, and it adds to the existing list (instead of replacing it) and ignores null.
+     */
+    @JsonSetter("value")
+    @JsonAlias("values")
+    abstract MeterValue withValue(Collection<MeterValue.Value> values);
 }

@@ -28,9 +28,12 @@ import de.rwth.idsg.steve.ocpp.ws.data.FutureResponseContext;
 import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonCall;
 import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
 import de.rwth.idsg.steve.ocpp.ws.ocpp16.Ocpp16TypeStore;
+import ocpp.cp._2015._10.ResetResponse;
 import ocpp.cp._2015._10.UpdateFirmwareResponse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 
 import java.time.Instant;
@@ -221,6 +224,34 @@ public class DeserializerTest {
         Assertions.assertEquals("A response message was received to an expired call", exception.getMessage());
         Assertions.assertSame(responseContext, exception.getFrc());
         Mockito.verify(responseContext).hasTimedOut(arrivedAt);
+    }
+
+    /**
+     * The exception must carry the context. Otherwise, the task is not informed and never finishes.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}", // required field is missing
+        "{\"status\":null}", // required field is null
+        "{\"status\":\"Foo\"}", // unknown enum value
+        "{\"status\":" // broken json
+    })
+    public void testInvalidResponsePayloadCarriesContext(String payload) {
+        String sessionId = UUID.randomUUID().toString();
+        String messageId = "invalid-payload";
+        FutureResponseContext responseContext = new FutureResponseContext(null, ResetResponse.class);
+        Deserializer deserializer = createDeserializerWith(storeReturning(sessionId, messageId, responseContext));
+
+        var exception = Assertions.assertThrows(
+            CommunicationContext.JsonResponseInvalidException.class,
+            () -> deserializer.accept(inbound(
+                sessionId,
+                Instant.now(),
+                "[3,\"" + messageId + "\"," + payload + "]"
+            ))
+        );
+
+        Assertions.assertSame(responseContext, exception.getFrc());
     }
 
     private static OcppJsonError deserializeError(Deserializer deserializer, String payload) {

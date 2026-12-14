@@ -201,7 +201,7 @@ public class Deserializer {
             parser.nextToken();
             JsonNode responsePayload = parser.readValueAsTree();
             res = mapper.treeToValue(responsePayload, responseContext.getResponseClass());
-        } catch (JacksonException e) {
+        } catch (JacksonException | ConstraintViolationException e) {
             throw new CommunicationContext.JsonResponseInvalidException("Deserialization of incoming response payload failed", e, responseContext);
         }
 

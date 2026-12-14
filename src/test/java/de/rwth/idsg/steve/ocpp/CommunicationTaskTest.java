@@ -26,6 +26,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -98,6 +102,38 @@ public class CommunicationTaskTest {
         task.success("A", ClearCacheStatus.ACCEPTED);
         assertTrue(task.isFinished());
         assertEquals("Accepted", task.getResultMap().get("A").getResponse());
+    }
+
+    @Test
+    public void doesNotFinishWhileCallbackOfAnotherStationIsRunning() throws Exception {
+        var callbackStarted = new CountDownLatch(1);
+        var releaseCallback = new CountDownLatch(1);
+        OcppCallback<ClearCacheStatus> callback = mock();
+        var task = createTask("A", "B");
+        task.addCallback(callback);
+        doAnswer(invocation -> {
+            callbackStarted.countDown();
+            return releaseCallback.await(10, TimeUnit.SECONDS);
+        }).when(callback).success(task, "A", ClearCacheStatus.ACCEPTED);
+
+        var firstResult = CompletableFuture.runAsync(() -> task.success("A", ClearCacheStatus.ACCEPTED));
+        CompletableFuture<Void> secondResult;
+        try {
+            assertTrue(callbackStarted.await(10, TimeUnit.SECONDS));
+
+            task.success("B", ClearCacheStatus.ACCEPTED);
+            assertFalse(task.isFinished());
+            assertEquals(Set.of("B"), task.getCompletedStations());
+
+            secondResult = CompletableFuture.runAsync(() -> task.failed("A", new RuntimeException("second")));
+        } finally {
+            releaseCallback.countDown();
+        }
+
+        CompletableFuture.allOf(firstResult, secondResult).get(10, TimeUnit.SECONDS);
+        assertTrue(task.isFinished());
+        assertNull(task.getResultMap().get("A").getErrorMessage());
+        assertEquals(Set.of("A", "B"), task.getCompletedStations());
     }
 
     private static ClearCacheTask createTask(String... chargeBoxIds) {

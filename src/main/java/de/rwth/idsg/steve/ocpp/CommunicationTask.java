@@ -24,7 +24,6 @@ import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.utils.StringUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.ChargePointSelection;
-import lombok.AccessLevel;
 import lombok.Getter;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
@@ -64,10 +63,7 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     private final Set<String> completedStations = ConcurrentHashMap.newKeySet(); // with a response or an error
 
     private final DateTime startTimestamp = DateTime.now();
-    private DateTime endTimestamp;
-
-    @Getter(AccessLevel.NONE) // disable getter generation
-    private final Object lockObject = new Object();
+    private volatile DateTime endTimestamp;
 
     // The default initial capacity is 10. We probably won't need that much.
     private final ArrayList<OcppCallback<RESPONSE>> callbackList = new ArrayList<>(2);
@@ -107,9 +103,7 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     }
 
     public boolean isFinished() {
-        synchronized (lockObject) {
-            return endTimestamp != null;
-        }
+        return endTimestamp != null;
     }
 
     public void addNewResponse(String chargeBoxId, String response) {
@@ -139,25 +133,30 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     /**
      * Only the first result of a station counts. There can be more, because CXF reports some failures twice: it calls
      * the handler and throws the exception.
+     *
+     * A station is completed only after its callbacks are done. Otherwise, another station could finish the task while
+     * the result of this one is still being recorded.
      */
     private void complete(String chargeBoxId, Consumer<OcppCallback<RESPONSE>> callbackAction) {
-        if (!completedStations.add(chargeBoxId)) {
-            log.warn("Ignoring another result of station '{}'", chargeBoxId);
-            return;
+        synchronized (resultMap.get(chargeBoxId)) { // one result at a time per station
+            if (completedStations.contains(chargeBoxId)) {
+                log.warn("Ignoring another result of station '{}'", chargeBoxId);
+                return;
+            }
+
+            for (OcppCallback<RESPONSE> c : callbackList) {
+                try {
+                    callbackAction.accept(c);
+                } catch (Exception e) {
+                    log.error("Exception occurred in OcppCallback", e);
+                }
+            }
+
+            completedStations.add(chargeBoxId);
         }
 
-        for (OcppCallback<RESPONSE> c : callbackList) {
-            try {
-                callbackAction.accept(c);
-            } catch (Exception e) {
-                log.error("Exception occurred in OcppCallback", e);
-            }
-        }
-
-        synchronized (lockObject) {
-            if (endTimestamp == null && completedStations.size() == resultMap.size()) {
-                endTimestamp = DateTime.now();
-            }
+        if (completedStations.size() == resultMap.size()) {
+            endTimestamp = DateTime.now();
         }
     }
 

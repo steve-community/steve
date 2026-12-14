@@ -38,7 +38,7 @@
                 <th data-sort="string">Origin</th>
                 <th data-sort="date">Start Timestamp</th>
                 <th data-sort="date">End Timestamp</th>
-                <th>Responses / Requests</th>
+                <th>Completed / Requests</th>
             </tr>
         </thead>
         <tbody>
@@ -46,7 +46,7 @@
                 <td th:text="${task.origin}"></td>
                 <td th:data-sort-value="${task.start?.millis}" th:text="${task.start}"></td>
                 <td th:data-sort-value="${task.end?.millis}" th:text="${task.end}"></td>
-                <td th:text="|${task.responseCount} / ${task.requestCount}|"></td>
+                <td th:text="|${task.completedCount} / ${task.requestCount}|"></td>
             </tr>
         </tbody>
     </table>

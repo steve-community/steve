@@ -21,6 +21,7 @@ package de.rwth.idsg.steve.ocpp.task;
 import de.rwth.idsg.steve.ocpp.CommunicationTask;
 import de.rwth.idsg.steve.ocpp.OcppCallback;
 import de.rwth.idsg.steve.web.dto.ocpp.UnlockConnectorParams;
+import lombok.extern.slf4j.Slf4j;
 import ocpp.cp._2015._10.UnlockStatus;
 
 import jakarta.xml.ws.AsyncHandler;
@@ -29,6 +30,7 @@ import jakarta.xml.ws.AsyncHandler;
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 09.03.2018
  */
+@Slf4j
 public class UnlockConnectorTask extends CommunicationTask<UnlockConnectorParams, UnlockStatus> {
 
     public UnlockConnectorTask(UnlockConnectorParams params) {
@@ -67,7 +69,9 @@ public class UnlockConnectorTask extends CommunicationTask<UnlockConnectorParams
     public AsyncHandler<ocpp.cp._2010._08.UnlockConnectorResponse> getOcpp12Handler(String chargeBoxId) {
         return res -> {
             try {
-                success(chargeBoxId, UnlockStatus.fromValue(res.get().getStatus().value()));
+                // OCPP 1.2 and 1.5 have the same status values
+                var status15 = ocpp.cp._2012._06.UnlockStatus.fromValue(res.get().getStatus().value());
+                success(chargeBoxId, toOcpp16(status15));
             } catch (Exception e) {
                 failed(chargeBoxId, e);
             }
@@ -78,7 +82,7 @@ public class UnlockConnectorTask extends CommunicationTask<UnlockConnectorParams
     public AsyncHandler<ocpp.cp._2012._06.UnlockConnectorResponse> getOcpp15Handler(String chargeBoxId) {
         return res -> {
             try {
-                success(chargeBoxId, UnlockStatus.fromValue(res.get().getStatus().value()));
+                success(chargeBoxId, toOcpp16(res.get().getStatus()));
             } catch (Exception e) {
                 failed(chargeBoxId, e);
             }
@@ -94,5 +98,18 @@ public class UnlockConnectorTask extends CommunicationTask<UnlockConnectorParams
                 failed(chargeBoxId, e);
             }
         };
+    }
+
+    // -------------------------------------------------------------------------
+    // Custom mapping: OCPP 1.2/1.5 and OCPP 1.6 have no status values in common
+    // -------------------------------------------------------------------------
+
+    private static UnlockStatus toOcpp16(ocpp.cp._2012._06.UnlockStatus status) {
+        UnlockStatus status16 = switch (status) {
+            case ACCEPTED -> UnlockStatus.UNLOCKED;
+            case REJECTED -> UnlockStatus.UNLOCK_FAILED;
+        };
+        log.info("UnlockStatus.{} does not exist in OCPP 1.6. Mapping to UnlockStatus.{}", status, status16);
+        return status16;
     }
 }

@@ -131,6 +131,11 @@ public class ChargePointConfigUpdater {
                 throw new SteveException("%s missing ChangeConfiguration response for key '%s' from station '%s'".formatted(prefix, configKey, chargeBoxId));
             }
 
+            if (status == ConfigurationStatus.REBOOT_REQUIRED) {
+                log.warn("Station '{}' changed the key '{}', but needs a reboot for it to take effect", chargeBoxId, configKey);
+                return;
+            }
+
             if (status != ConfigurationStatus.ACCEPTED) {
                 throw new SteveException("%s station '%s' rejected ChangeConfiguration key '%s' with status '%s'".formatted(prefix, chargeBoxId, configKey, status.value()));
             }

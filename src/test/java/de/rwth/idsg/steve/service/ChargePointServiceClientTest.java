@@ -18,11 +18,13 @@
  */
 package de.rwth.idsg.steve.service;
 
+import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.ocpp.ChargePointServiceInvokerImpl;
 import de.rwth.idsg.steve.ocpp.CommunicationTask;
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.ocpp.task.ChangeConfigurationTask;
+import de.rwth.idsg.steve.ocpp.task.ClearCacheTask;
 import de.rwth.idsg.steve.ocpp.task.GetConfigurationTask;
 import de.rwth.idsg.steve.repository.CertificateRepository;
 import de.rwth.idsg.steve.repository.ChargingProfileRepository;
@@ -32,6 +34,7 @@ import de.rwth.idsg.steve.repository.TaskStore;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.ChangeConfigurationParams;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
+import ocpp.cp._2015._10.ClearCacheStatus;
 import ocpp.cp._2015._10.ConfigurationStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,9 +46,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
@@ -131,5 +136,39 @@ public class ChargePointServiceClientTest {
             .map(ChargePointSelect::getChargeBoxId)
             .toList();
         assertEquals(List.of("station-a"), stations);
+    }
+
+    @Test
+    public void exceptionForOneStation_doesNotAffectOthers() {
+        ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
+
+        var stationA = new ChargePointSelect(OcppProtocol.V_16_SOAP, "station-a");
+        var stationB = new ChargePointSelect(OcppProtocol.V_16_SOAP, "station-b");
+
+        // prepareAndCheck does not preserve the order of stations. therefore, fail whichever comes first
+        var processed = new ArrayList<String>();
+        doAnswer(invocation -> {
+            ChargePointSelect cps = invocation.getArgument(0);
+            processed.add(cps.getChargeBoxId());
+            if (processed.size() == 1) {
+                throw new SteveException("cannot build request");
+            }
+            ClearCacheTask task = invocation.getArgument(1);
+            task.success(cps.getChargeBoxId(), ClearCacheStatus.ACCEPTED);
+            return null;
+        }).when(invoker).clearCache(any(), any());
+
+        var params = new MultipleChargePointSelect();
+        params.setChargePointSelectList(List.of(stationA, stationB));
+        client.clearCache(params);
+
+        var taskCaptor = ArgumentCaptor.forClass(CommunicationTask.class);
+        verify(taskStore).add(taskCaptor.capture());
+        CommunicationTask<?, ?> task = taskCaptor.getValue();
+
+        assertEquals(2, processed.size());
+        assertEquals("cannot build request", task.getResultMap().get(processed.get(0)).getErrorMessage());
+        assertEquals("Accepted", task.getResultMap().get(processed.get(1)).getResponse());
+        assertTrue(task.isFinished());
     }
 }

@@ -654,7 +654,18 @@ public class ChargePointServiceClient {
     private int executeForEach(CommunicationTask<?, ?> task, Consumer<ChargePointSelect> consumer) {
         int taskId = taskStore.add(task);
         try {
-            taskExecutor.execute(() -> task.getParams().getChargePointSelectList().forEach(consumer));
+            taskExecutor.execute(() -> {
+                // A problem with one station (e.g. the request cannot be built) must neither prevent
+                // the communication with the remaining stations, nor leave the task unfinished.
+                for (ChargePointSelect cps : task.getParams().getChargePointSelectList()) {
+                    try {
+                        consumer.accept(cps);
+                    } catch (Exception e) {
+                        log.error("Exception occurred for station '{}'", cps.getChargeBoxId(), e);
+                        task.failed(cps.getChargeBoxId(), e);
+                    }
+                }
+            });
         } catch (RejectedExecutionException e) {
             taskStore.remove(taskId, task);
             throw e;

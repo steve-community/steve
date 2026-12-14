@@ -77,6 +77,7 @@ public class UpdateFirmwareTask extends CommunicationTask<UpdateFirmwareParams, 
     public AsyncHandler<ocpp.cp._2010._08.UpdateFirmwareResponse> getOcpp12Handler(String chargeBoxId) {
         return res -> {
             try {
+                res.get(); // the response has no fields, but this throws if the call failed
                 success(chargeBoxId, UpdateFirmwareResponseStatus.OK);
             } catch (Exception e) {
                 failed(chargeBoxId, e);
@@ -88,6 +89,7 @@ public class UpdateFirmwareTask extends CommunicationTask<UpdateFirmwareParams, 
     public AsyncHandler<ocpp.cp._2012._06.UpdateFirmwareResponse> getOcpp15Handler(String chargeBoxId) {
         return res -> {
             try {
+                res.get(); // the response has no fields, but this throws if the call failed
                 success(chargeBoxId, UpdateFirmwareResponseStatus.OK);
             } catch (Exception e) {
                 failed(chargeBoxId, e);
@@ -99,6 +101,7 @@ public class UpdateFirmwareTask extends CommunicationTask<UpdateFirmwareParams, 
     public AsyncHandler<ocpp.cp._2015._10.UpdateFirmwareResponse> getOcpp16Handler(String chargeBoxId) {
         return res -> {
             try {
+                res.get(); // the response has no fields, but this throws if the call failed
                 success(chargeBoxId, UpdateFirmwareResponseStatus.OK);
             } catch (Exception e) {
                 failed(chargeBoxId, e);

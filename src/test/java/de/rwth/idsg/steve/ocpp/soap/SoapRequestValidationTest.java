@@ -126,7 +126,7 @@ public class SoapRequestValidationTest {
     }
 
     private void assertRejected(MockHttpServletResponse response, String expectedFault) throws Exception {
-        String content = response.getContentAsString();
+        var content = response.getContentAsString();
         Assertions.assertTrue(content.contains(expectedFault), content);
         Mockito.verifyNoInteractions(service);
     }

@@ -20,8 +20,10 @@ package de.rwth.idsg.steve.ocpp.soap;
 
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
+import de.rwth.idsg.steve.repository.dto.ChargePointRegistration;
 import de.rwth.idsg.steve.repository.impl.ChargePointRepositoryImpl;
 import de.rwth.idsg.steve.service.ChargePointService;
+import de.rwth.idsg.steve.web.validation.ChargeBoxIdValidator;
 import lombok.extern.slf4j.Slf4j;
 import ocpp.cs._2015._10.RegistrationStatus;
 import org.apache.cxf.binding.soap.Soap12;
@@ -45,7 +47,8 @@ import java.util.Optional;
 import static org.apache.cxf.ws.addressing.JAXWSAConstants.ADDRESSING_PROPERTIES_INBOUND;
 
 /**
- * 1. Checks the registration status of a station for operations other than BootNotification.
+ * 1. Validates the chargeBoxId and checks the registration of a station. Unknown stations are auto-registered, if
+ * enabled. Operations other than BootNotification are only allowed, if the registration status is Accepted.
  *
  * 2. Intercepts incoming OCPP messages to update the endpoint address ("From" field of the WS-A header) in DB.
  * And the absence of the field is not a deal breaker anymore. But, as a side effect, the user will not be able
@@ -61,6 +64,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     private final OcppServerRepository ocppServerRepository;
     private final ChargePointService chargePointService;
+    private final ChargeBoxIdValidator chargeBoxIdValidator;
     private final TaskExecutor taskExecutor;
 
     private static final String BOOT_OPERATION_NAME = "BootNotification";
@@ -68,25 +72,34 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     public MessageHeaderInterceptor(OcppServerRepository ocppServerRepository,
                                     ChargePointService chargePointService,
+                                    ChargeBoxIdValidator chargeBoxIdValidator,
                                     TaskExecutor taskExecutor) {
         super(Phase.PRE_INVOKE);
         this.ocppServerRepository = ocppServerRepository;
         this.chargePointService = chargePointService;
+        this.chargeBoxIdValidator = chargeBoxIdValidator;
         this.taskExecutor = taskExecutor;
     }
 
     @Override
     public void handleMessage(Message message) throws Fault {
         String chargeBoxId = getChargeBoxId(message);
-
-        // -------------------------------------------------------------------------
-        // 1. check registration for operations other than BootNotification
-        // -------------------------------------------------------------------------
-
         QName opName = message.getExchange().getBindingOperationInfo().getOperationInfo().getName();
 
+        // -------------------------------------------------------------------------
+        // 1. validate pattern and check registration
+        // -------------------------------------------------------------------------
+
+        boolean isValid = chargeBoxIdValidator.isValid(chargeBoxId);
+        if (!isValid) {
+            log.error("ChargeBoxId '{}' violates the configured pattern.", chargeBoxId);
+            throw createAuthFault(opName);
+        }
+
+        // call this for BootNotification as well: it might auto-register the station, which must be in DB before step 2
+        var status = chargePointService.getRegistration(chargeBoxId).map(ChargePointRegistration::registrationStatus);
+
         if (!BOOT_OPERATION_NAME.equals(opName.getLocalPart())) {
-            Optional<RegistrationStatus> status = chargePointService.getRegistrationStatus(chargeBoxId);
             boolean allow = status.isPresent() && status.get() == RegistrationStatus.ACCEPTED;
             if (!allow) {
                 throw createAuthFault(opName);

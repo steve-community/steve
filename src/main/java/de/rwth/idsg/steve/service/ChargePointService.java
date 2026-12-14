@@ -256,11 +256,6 @@ public class ChargePointService {
         return chargePointRepository.getRegistration(chargeBoxId);
     }
 
-    public Optional<RegistrationStatus> getRegistrationStatus(String chargeBoxId) {
-        return chargePointRepository.getRegistration(chargeBoxId)
-            .map(it -> RegistrationStatus.fromValue(it.registrationStatus()));
-    }
-
     public Optional<ChargePointRegistration> getRegistration(String chargeBoxId) {
         Lock l = isRegisteredLocks.get(chargeBoxId);
         l.lock();

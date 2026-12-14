@@ -75,6 +75,56 @@ public class Ocpp15JacksonModuleTest {
     }
 
     @Test
+    public void testMeterValues_bothFieldNames() {
+        String json = """
+            {
+              "connectorId": 1,
+              "values": [
+                {
+                  "timestamp": "2026-12-13T15:07:27Z",
+                  "value": [{"value": "10"}],
+                  "values": [{"value": "20"}]
+                },
+                {
+                  "timestamp": "2026-12-13T15:07:27Z",
+                  "values": [{"value": "20"}],
+                  "value": [{"value": "10"}]
+                }
+              ]
+            }
+            """;
+
+        var request = mapper.readValue(json, MeterValuesRequest.class);
+
+        Assertions.assertEquals(List.of(List.of("10", "20"), List.of("20", "10")), getReadings(request.getValues()));
+    }
+
+    @Test
+    public void testMeterValues_bothFieldNames_wrongOneWithoutValues() {
+        String json = """
+            {
+              "connectorId": 1,
+              "values": [
+                {
+                  "timestamp": "2026-12-13T15:07:27Z",
+                  "value": [{"value": "10"}],
+                  "values": []
+                },
+                {
+                  "timestamp": "2026-12-13T15:07:27Z",
+                  "value": [{"value": "10"}],
+                  "values": null
+                }
+              ]
+            }
+            """;
+
+        var request = mapper.readValue(json, MeterValuesRequest.class);
+
+        Assertions.assertEquals(List.of(List.of("10"), List.of("10")), getReadings(request.getValues()));
+    }
+
+    @Test
     public void testMeterValues_empty() {
         String json = """
             {
@@ -137,6 +187,72 @@ public class Ocpp15JacksonModuleTest {
         assertMeterValues(request.getTransactionData().getFirst().getValues());
     }
 
+    @Test
+    public void testStopTransaction_bothFieldNames() {
+        String json = """
+            {
+              "transactionId": 1,
+              "timestamp": "2026-12-13T15:07:27Z",
+              "meterStop": 10,
+              "transactionData": [
+                {
+                  "values": [
+                    {
+                      "timestamp": "2026-12-13T15:07:27Z",
+                      "value": [{"value": "10"}],
+                      "values": [{"value": "20"}]
+                    },
+                    {
+                      "timestamp": "2026-12-13T15:07:27Z",
+                      "values": [{"value": "20"}],
+                      "value": [{"value": "10"}]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var request = mapper.readValue(json, StopTransactionRequest.class);
+
+        Assertions.assertEquals(1, request.getTransactionData().size());
+        var readings = getReadings(request.getTransactionData().getFirst().getValues());
+        Assertions.assertEquals(List.of(List.of("10", "20"), List.of("20", "10")), readings);
+    }
+
+    @Test
+    public void testStopTransaction_bothFieldNames_wrongOneWithoutValues() {
+        String json = """
+            {
+              "transactionId": 1,
+              "timestamp": "2026-12-13T15:07:27Z",
+              "meterStop": 10,
+              "transactionData": [
+                {
+                  "values": [
+                    {
+                      "timestamp": "2026-12-13T15:07:27Z",
+                      "value": [{"value": "10"}],
+                      "values": []
+                    },
+                    {
+                      "timestamp": "2026-12-13T15:07:27Z",
+                      "value": [{"value": "10"}],
+                      "values": null
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var request = mapper.readValue(json, StopTransactionRequest.class);
+
+        Assertions.assertEquals(1, request.getTransactionData().size());
+        var readings = getReadings(request.getTransactionData().getFirst().getValues());
+        Assertions.assertEquals(List.of(List.of("10"), List.of("10")), readings);
+    }
+
     private static void assertMeterValues(List<MeterValue> meterValues) {
         Assertions.assertEquals(1, meterValues.size());
 
@@ -144,5 +260,11 @@ public class Ocpp15JacksonModuleTest {
         Assertions.assertTrue(DateTime.parse("2026-12-13T15:07:27Z").isEqual(meterValue.getTimestamp()));
         Assertions.assertEquals(1, meterValue.getValue().size());
         Assertions.assertEquals("10", meterValue.getValue().getFirst().getValue());
+    }
+
+    private static List<List<String>> getReadings(List<MeterValue> meterValues) {
+        return meterValues.stream()
+            .map(meterValue -> meterValue.getValue().stream().map(MeterValue.Value::getValue).toList())
+            .toList();
     }
 }

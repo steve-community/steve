@@ -169,7 +169,7 @@ public class OperationalSoapOCPP16Test {
     public void testAutoRegisterWithBootNotification() {
         steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
 
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
         String chargeBoxId = getRandomString();
         String vendor = getRandomString();
 
@@ -182,7 +182,7 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertNotNull(boot);
         Assertions.assertEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
 
-        ChargePoint.Details details = databasePreparer.getCBDetails(chargeBoxId);
+        var details = databasePreparer.getCBDetails(chargeBoxId);
         Assertions.assertEquals(vendor, details.getChargeBox().getChargePointVendor());
 
         Assertions.assertNotNull(client.heartbeat(new HeartbeatRequest(), chargeBoxId));
@@ -195,7 +195,7 @@ public class OperationalSoapOCPP16Test {
     public void testAutoRegisterWithoutBootNotification() {
         steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
 
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
         String chargeBoxId = getRandomString();
 
         Assertions.assertNotNull(client.heartbeat(new HeartbeatRequest(), chargeBoxId));
@@ -212,7 +212,7 @@ public class OperationalSoapOCPP16Test {
         String chargeBoxId = getRandomString();
         String endpointAddress = "http://localhost:12345/" + chargeBoxId;
 
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
 
         AddressingProperties addressing = new AddressingProperties();
         addressing.setFrom(EndpointReferenceUtils.getEndpointReference(endpointAddress));
@@ -237,7 +237,7 @@ public class OperationalSoapOCPP16Test {
     public void testInvalidChargeBoxIdIsNotAutoRegistered() {
         steveProperties.getOcpp().setAutoRegisterUnknownStations(true);
 
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
         String withBoot = getRandomString() + "/<boot>";
         String withoutBoot = getRandomString() + "/<heartbeat>";
 
@@ -249,7 +249,7 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertThrows(WebServiceException.class, () -> client.heartbeat(new HeartbeatRequest(), withoutBoot));
 
-        List<String> registeredIds = chargePointService.getChargeBoxIds();
+        var registeredIds = chargePointService.getChargeBoxIds();
         Assertions.assertFalse(registeredIds.contains(withBoot));
         Assertions.assertFalse(registeredIds.contains(withoutBoot));
 
@@ -264,7 +264,7 @@ public class OperationalSoapOCPP16Test {
      */
     @Test
     public void testInvalidChargeBoxIdIsRejectedEvenIfRegistered() {
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
         String chargeBoxId = getRandomString() + "/1";
         chargePointService.addChargePointList(List.of(chargeBoxId));
 
@@ -275,7 +275,7 @@ public class OperationalSoapOCPP16Test {
     public void testUnregisteredCPIsRemembered() {
         Assertions.assertFalse(steveProperties.getOcpp().isAutoRegisterUnknownStations());
 
-        CentralSystemService client = getForOcpp16(path);
+        var client = getForOcpp16(path);
         String withBoot = getRandomString();
         String withoutBoot = getRandomString();
 
@@ -296,7 +296,7 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertEquals(1, attempts.get(withBoot));
         Assertions.assertEquals(1, attempts.get(withoutBoot));
 
-        List<String> registeredIds = chargePointService.getChargeBoxIds();
+        var registeredIds = chargePointService.getChargeBoxIds();
         Assertions.assertFalse(registeredIds.contains(withBoot));
         Assertions.assertFalse(registeredIds.contains(withoutBoot));
     }

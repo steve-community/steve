@@ -134,10 +134,10 @@ public class Issue3IT {
     }
 
     private DateTime lastPongInDatabase() {
-        return dslContext.select(CHARGE_BOX.LAST_PONG_TIMESTAMP)
+        return dslContext.select(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))
-            .fetchOne(CHARGE_BOX.LAST_PONG_TIMESTAMP);
+            .fetchOne(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP);
     }
 
     private DateTime lastOcppMessageInDatabase() {

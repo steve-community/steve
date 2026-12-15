@@ -350,7 +350,7 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     private Record2<DateTime, DateTime> fetchActivity(String chargeBoxId) {
-        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, CHARGE_BOX.LAST_PONG_TIMESTAMP)
+        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.eq(chargeBoxId))
             .fetchOne();

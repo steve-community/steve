@@ -148,8 +148,8 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
                 return ctx.update(CHARGE_BOX)
                           .set(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP,
                                latest(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, activity.lastOcppMessage()))
-                          .set(CHARGE_BOX.LAST_PONG_TIMESTAMP,
-                               latest(CHARGE_BOX.LAST_PONG_TIMESTAMP, activity.lastPong()))
+                          .set(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP,
+                               latest(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP, activity.lastPong()))
                           .where(CHARGE_BOX.CHARGE_BOX_ID.equal(entry.getKey()));
             })
             .toList();
@@ -161,7 +161,7 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
     public Map<String, ChargeBoxActivity> getChargeboxActivity(Collection<String> chargeBoxIds) {
         return ctx.select(CHARGE_BOX.CHARGE_BOX_ID,
                           CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP,
-                          CHARGE_BOX.LAST_PONG_TIMESTAMP)
+                          CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
                   .from(CHARGE_BOX)
                   .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
                   .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, r -> new ChargeBoxActivity(r.value2(), r.value3()));

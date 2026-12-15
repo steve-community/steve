@@ -127,7 +127,6 @@ public class CentralSystemService16_Service {
                                          .meterType(parameters.getMeterType())
                                          .meterSerial(parameters.getMeterSerialNumber())
                                          .chargeBoxId(chargeBoxIdentity)
-                                         .lastOcppMessageTimestamp(now)
                                          .build();
 
             ocppServerRepository.updateChargebox(params);

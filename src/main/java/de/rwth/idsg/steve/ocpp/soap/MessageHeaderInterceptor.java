@@ -84,16 +84,16 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
     @Override
     public void handleMessage(Message message) throws Fault {
         String chargeBoxId = getChargeBoxId(message);
+        QName opName = message.getExchange().getBindingOperationInfo().getOperationInfo().getName();
 
         // -------------------------------------------------------------------------
         // 1. check registration for operations other than BootNotification
         // -------------------------------------------------------------------------
 
-        QName opName = message.getExchange().getBindingOperationInfo().getOperationInfo().getName();
         boolean isBoot = BOOT_OPERATION_NAME.equals(opName.getLocalPart());
+        Optional<RegistrationStatus> status = chargePointService.getRegistrationStatus(chargeBoxId);
 
         if (!isBoot) {
-            Optional<RegistrationStatus> status = chargePointService.getRegistrationStatus(chargeBoxId);
             boolean allow = status.isPresent() && status.get() == RegistrationStatus.ACCEPTED;
             if (!allow) {
                 throw createAuthFault(opName);
@@ -119,9 +119,9 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         // 3. update last OCPP message
         // -------------------------------------------------------------------------
 
-        // Not for a BootNotification: the boot handler saves its time for known stations, and an unknown station
-        // must not get into memory, otherwise any caller could fill it with made-up ids.
-        if (!isBoot) {
+        // Only for stations in the database, otherwise any caller could fill the memory with made-up ids. This
+        // includes a BootNotification of a station that is not accepted, which still passes the check above.
+        if (status.isPresent()) {
             chargeBoxActivityService.ocppMessageReceived(chargeBoxId);
         }
     }

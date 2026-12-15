@@ -129,20 +129,6 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
-    public void updateChargebox_neverMovesTheLastOcppMessageBackwards() {
-        DateTime ts = DateTime.now().withMillisOfSecond(0);
-        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts, null)));
-
-        repository.updateChargebox(UpdateChargeboxParams.builder()
-            .chargeBoxId(KNOWN_CHARGE_BOX_ID)
-            .ocppProtocol(OcppProtocol.V_16_JSON)
-            .lastOcppMessageTimestamp(ts.minusMinutes(1))
-            .build());
-
-        assertSameInstant(ts, fetchActivity(KNOWN_CHARGE_BOX_ID).value1());
-    }
-
-    @Test
     public void updateChargeboxActivity_updatesOnlyTheGivenStations() {
         String otherChargeBoxId = KNOWN_CHARGE_BOX_ID + "_other";
         String untouchedChargeBoxId = KNOWN_CHARGE_BOX_ID + "_untouched";
@@ -365,7 +351,6 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
         return UpdateChargeboxParams.builder()
             .chargeBoxId(KNOWN_CHARGE_BOX_ID)
             .ocppProtocol(OcppProtocol.V_16_JSON)
-            .lastOcppMessageTimestamp(DateTime.now())
             .vendor("vendor")
             .model("model")
             .build();

@@ -161,11 +161,17 @@ public class OperationalSoapOCPP16Test {
     @Test
     public void testRegisteredCP() {
         CentralSystemService client = getForOcpp16(path);
+        DateTime before = DateTime.now();
 
         initStationWithBootNotification(client);
 
         ChargePoint.Details details = databasePreparer.getCBDetails(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertTrue(details.getChargeBox().getOcppProtocol().contains("ocpp1.6"));
+
+        DateTime lastOcppMessage = chargeBoxActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+            .get(REGISTERED_CHARGE_BOX_ID)
+            .lastOcppMessage();
+        Assertions.assertFalse(lastOcppMessage.isBefore(before));
     }
 
     @Test

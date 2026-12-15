@@ -96,8 +96,6 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
            .set(CHARGE_BOX.IMSI, p.getImsi())
            .set(CHARGE_BOX.METER_TYPE, p.getMeterType())
            .set(CHARGE_BOX.METER_SERIAL_NUMBER, p.getMeterSerial())
-           .set(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP,
-                latest(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, p.getLastOcppMessageTimestamp()))
            .where(CHARGE_BOX.CHARGE_BOX_ID.equal(p.getChargeBoxId()))
            .execute();
     }

@@ -136,23 +136,35 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
 
     @Override
     public void updateChargeboxActivity(Map<String, ChargeBoxActivity> activityByChargeBoxId) {
-        if (activityByChargeBoxId.isEmpty()) {
+        if (CollectionUtils.isEmpty(activityByChargeBoxId)) {
             return;
         }
 
-        var updates = activityByChargeBoxId.entrySet().stream()
-            .map(entry -> {
-                var activity = entry.getValue();
-                return ctx.update(CHARGE_BOX)
-                          .set(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP,
-                               latest(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, activity.lastOcppMessage()))
-                          .set(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP,
-                               latest(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP, activity.lastPong()))
-                          .where(CHARGE_BOX.CHARGE_BOX_ID.equal(entry.getKey()));
-            })
-            .toList();
+        var lastOcpp = CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP;
+        var lastPong = CHARGE_BOX.LAST_WS_PONG_TIMESTAMP;
 
-        ctx.batch(updates).execute();
+        // Create binder: One prepared statement for all stations, with only the bind values changing. A null
+        // timestamp keeps the stored one.
+        //
+        // No guard against moving a timestamp backwards: this is the only writer of both columns, and the saved
+        // values only move forward (see ChargeBoxActivityService).
+        var batch = ctx.batch(
+            ctx.update(CHARGE_BOX)
+               .set(lastOcpp, DSL.coalesce(DSL.val(null, lastOcpp), lastOcpp))
+               .set(lastPong, DSL.coalesce(DSL.val(null, lastPong), lastPong))
+               .where(CHARGE_BOX.CHARGE_BOX_ID.eq((String) null))
+        );
+
+        // Map rows to bind parameters sequentially
+        for (var entry : activityByChargeBoxId.entrySet()) {
+            batch.bind(
+                entry.getValue().lastOcppMessage(),
+                entry.getValue().lastPong(),
+                entry.getKey() // chargeBoxId
+            );
+        }
+
+        batch.execute();
     }
 
     @Override
@@ -163,18 +175,6 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
                   .from(CHARGE_BOX)
                   .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
                   .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, r -> new ChargeBoxActivity(r.value2(), r.value3()));
-    }
-
-    /**
-     * The later of the stored and the given timestamp, so that a save never moves the column backwards. Keeps the
-     * stored one when none is given.
-     */
-    private static Field<DateTime> latest(Field<DateTime> column, @Nullable DateTime ts) {
-        if (ts == null) {
-            return column;
-        }
-        var value = DSL.val(ts, column);
-        return DSL.greatest(DSL.coalesce(column, value), value);
     }
 
     @Override

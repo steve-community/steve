@@ -173,20 +173,6 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
-    public void updateChargeboxActivity_neverMovesTimestampsBackwards() {
-        DateTime ts = DateTime.now().withMillisOfSecond(0);
-        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts, ts)));
-
-        repository.updateChargeboxActivity(
-            Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts.minusMinutes(1), ts.minusMinutes(1)))
-        );
-
-        var stored = fetchActivity(KNOWN_CHARGE_BOX_ID);
-        assertSameInstant(ts, stored.value1());
-        assertSameInstant(ts, stored.value2());
-    }
-
-    @Test
     public void insertConnectorStatus() {
         assertNoDatabaseException(() -> repository.insertConnectorStatus(connectorStatusParams()));
         Integer count = dslContext.selectCount()

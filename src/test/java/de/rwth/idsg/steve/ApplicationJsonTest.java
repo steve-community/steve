@@ -192,7 +192,9 @@ public class ApplicationJsonTest {
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
         chargePoint.send(new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG), AuthorizeResponse.class);
 
-        DateTime lastOcppMessage = chargeBoxActivityService.getActivity(REGISTERED_CHARGE_BOX_ID).lastOcppMessage();
+        DateTime lastOcppMessage = chargeBoxActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+            .get(REGISTERED_CHARGE_BOX_ID)
+            .lastOcppMessage();
         Assertions.assertFalse(lastOcppMessage.isBefore(before));
 
         chargePoint.close();

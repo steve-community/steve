@@ -24,7 +24,6 @@ import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
@@ -34,10 +33,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
-import java.util.function.UnaryOperator;
 
 /**
  * Keeps the time of the last OCPP message and of the last WebSocket pong of each station in memory, and saves
@@ -45,7 +42,8 @@ import java.util.function.UnaryOperator;
  * stations send messages or answer pings.
  *
  * <p>The saved timestamps can therefore lag by up to {@code steve.ocpp.activity-save-interval}, or lose that
- * much on a crash. Each station seen since startup stays in memory until SteVe stops.
+ * much on a crash. Only what is not saved yet is kept in memory: a station's entry is removed once it is saved,
+ * unless it changed in the meantime.
  *
  * @see <a href="https://github.com/steve-community/steve/issues/2164">Issue 2164</a>
  */
@@ -53,29 +51,20 @@ import java.util.function.UnaryOperator;
 @Service
 public class ChargeBoxActivityService {
 
-    private static final Duration MIN_SAVE_INTERVAL = Duration.ofSeconds(1);
-
     private final OcppServerRepository ocppServerRepository;
     private final TaskScheduler taskScheduler;
     private final Duration saveInterval;
 
-    private final Map<String, ChargeBoxActivity> activityByChargeBoxId = new ConcurrentHashMap<>();
-    private final Set<String> unsavedChargeBoxIds = ConcurrentHashMap.newKeySet();
+    private final Map<String, ChargeBoxActivity> unsavedActivity = new ConcurrentHashMap<>();
 
     private ScheduledFuture<?> scheduledSaving;
 
     public ChargeBoxActivityService(OcppServerRepository ocppServerRepository,
                                     TaskScheduler taskScheduler,
                                     SteveProperties steveProperties) {
-        var saveInterval = steveProperties.getOcpp().getActivitySaveInterval();
-        if (saveInterval == null || saveInterval.compareTo(MIN_SAVE_INTERVAL) < 0) {
-            throw new IllegalArgumentException(
-                "Activity save interval must be at least " + MIN_SAVE_INTERVAL + ", but was " + saveInterval);
-        }
-
         this.ocppServerRepository = ocppServerRepository;
         this.taskScheduler = taskScheduler;
-        this.saveInterval = saveInterval;
+        this.saveInterval = steveProperties.getOcpp().getActivitySaveInterval();
     }
 
     @PostConstruct
@@ -94,21 +83,16 @@ public class ChargeBoxActivityService {
     }
 
     public void ocppMessageReceived(String chargeBoxId) {
-        update(chargeBoxId, activity -> activity.withLastOcppMessage(DateTime.now()));
+        update(chargeBoxId, new ChargeBoxActivity(DateTime.now(), null));
     }
 
     public void pongReceived(String chargeBoxId) {
-        update(chargeBoxId, activity -> activity.withLastPong(DateTime.now()));
-    }
-
-    @Nullable
-    public ChargeBoxActivity getActivity(String chargeBoxId) {
-        return activityByChargeBoxId.get(chargeBoxId);
+        update(chargeBoxId, new ChargeBoxActivity(null, DateTime.now()));
     }
 
     /**
-     * The activity of the given stations: the timestamps in memory, completed with the saved ones for what was not
-     * received since SteVe started tracking a station.
+     * The activity of the given stations: the unsaved timestamps in memory, completed with the saved ones.
+     * An entry is removed from memory only after it is saved, so a timestamp is always in one or the other.
      */
     public Map<String, ChargeBoxActivity> getLatestActivity(Collection<String> chargeBoxIds) {
         if (chargeBoxIds.isEmpty()) {
@@ -118,7 +102,7 @@ public class ChargeBoxActivityService {
         var saved = ocppServerRepository.getChargeboxActivity(chargeBoxIds);
         Map<String, ChargeBoxActivity> latest = new HashMap<>();
         for (var chargeBoxId : chargeBoxIds) {
-            var inMemory = activityByChargeBoxId.getOrDefault(chargeBoxId, ChargeBoxActivity.NONE);
+            var inMemory = unsavedActivity.getOrDefault(chargeBoxId, ChargeBoxActivity.NONE);
             latest.put(chargeBoxId, inMemory.withDefaultsFrom(saved.get(chargeBoxId)));
         }
         return latest;
@@ -126,13 +110,7 @@ public class ChargeBoxActivityService {
 
     // synchronized, so that stopSaving() waits for a periodic save that is still running
     synchronized void saveAll() {
-        Map<String, ChargeBoxActivity> toSave = new HashMap<>();
-        var it = unsavedChargeBoxIds.iterator();
-        while (it.hasNext()) {
-            var chargeBoxId = it.next();
-            it.remove();
-            toSave.put(chargeBoxId, activityByChargeBoxId.get(chargeBoxId));
-        }
+        var toSave = Map.copyOf(unsavedActivity);
         if (toSave.isEmpty()) {
             return;
         }
@@ -141,15 +119,17 @@ public class ChargeBoxActivityService {
             ocppServerRepository.updateChargeboxActivity(toSave);
         } catch (Exception e) {
             log.error("Failed to save the activity of {} station(s), kept for the next attempt", toSave.size(), e);
-            unsavedChargeBoxIds.addAll(toSave.keySet());
+            return;
         }
+
+        // Removes an entry only if it did not change during the save. Otherwise, the newer value is saved next time.
+        toSave.forEach(unsavedActivity::remove);
     }
 
-    private void update(String chargeBoxId, UnaryOperator<ChargeBoxActivity> change) {
-        activityByChargeBoxId.compute(
-            chargeBoxId,
-            (_, activity) -> change.apply(activity == null ? ChargeBoxActivity.NONE : activity)
-        );
-        unsavedChargeBoxIds.add(chargeBoxId);
+    /**
+     * Stores what was just received, keeping the other unsaved timestamp of the station, if any.
+     */
+    private void update(String chargeBoxId, ChargeBoxActivity received) {
+        unsavedActivity.merge(chargeBoxId, received, (unsaved, _) -> received.withDefaultsFrom(unsaved));
     }
 }

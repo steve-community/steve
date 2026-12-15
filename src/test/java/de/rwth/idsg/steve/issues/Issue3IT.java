@@ -37,6 +37,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -90,17 +91,18 @@ public class Issue3IT {
 
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, chargeBoxId, jsonPath()).start();
         try {
-            Assertions.assertNull(
-                chargeBoxActivityService.getActivity(chargeBoxId),
+            Assertions.assertEquals(
+                ChargeBoxActivity.NONE,
+                latestActivity(),
                 "precondition: nothing received yet"
             );
 
             Assertions.assertNotNull(
-                await(this::lastPongInMemory),
+                await(() -> latestActivity().lastPong()),
                 "an idle session should have been pinged, and the pong recorded"
             );
             Assertions.assertNull(
-                chargeBoxActivityService.getActivity(chargeBoxId).lastOcppMessage(),
+                latestActivity().lastOcppMessage(),
                 "a pong should not move the last OCPP message"
             );
 
@@ -128,9 +130,12 @@ public class Issue3IT {
         return null;
     }
 
-    private DateTime lastPongInMemory() {
-        ChargeBoxActivity activity = chargeBoxActivityService.getActivity(chargeBoxId);
-        return activity == null ? null : activity.lastPong();
+    /**
+     * Unsaved activity in memory, completed with the saved one: a periodic save can remove the in-memory entry at
+     * any moment.
+     */
+    private ChargeBoxActivity latestActivity() {
+        return chargeBoxActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
     }
 
     private DateTime lastPongInDatabase() {

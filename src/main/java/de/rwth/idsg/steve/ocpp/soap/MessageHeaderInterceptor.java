@@ -90,10 +90,9 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         // 1. check registration for operations other than BootNotification
         // -------------------------------------------------------------------------
 
-        boolean isBoot = BOOT_OPERATION_NAME.equals(opName.getLocalPart());
         Optional<RegistrationStatus> status = chargePointService.getRegistrationStatus(chargeBoxId);
 
-        if (!isBoot) {
+        if (!BOOT_OPERATION_NAME.equals(opName.getLocalPart())) {
             boolean allow = status.isPresent() && status.get() == RegistrationStatus.ACCEPTED;
             if (!allow) {
                 throw createAuthFault(opName);

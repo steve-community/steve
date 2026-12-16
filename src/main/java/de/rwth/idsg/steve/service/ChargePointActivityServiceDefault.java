@@ -49,7 +49,7 @@ import java.util.concurrent.ScheduledFuture;
  */
 @Slf4j
 @Service
-public class ChargeBoxActivityService {
+public class ChargePointActivityServiceDefault implements ChargePointActivityService {
 
     private final OcppServerRepository ocppServerRepository;
     private final TaskScheduler taskScheduler;
@@ -59,9 +59,9 @@ public class ChargeBoxActivityService {
 
     private ScheduledFuture<?> scheduledSaving;
 
-    public ChargeBoxActivityService(OcppServerRepository ocppServerRepository,
-                                    TaskScheduler taskScheduler,
-                                    SteveProperties steveProperties) {
+    public ChargePointActivityServiceDefault(OcppServerRepository ocppServerRepository,
+                                             TaskScheduler taskScheduler,
+                                             SteveProperties steveProperties) {
         this.ocppServerRepository = ocppServerRepository;
         this.taskScheduler = taskScheduler;
         this.saveInterval = steveProperties.getOcpp().getActivitySaveInterval();
@@ -82,10 +82,12 @@ public class ChargeBoxActivityService {
         saveAll();
     }
 
+    @Override
     public void ocppMessageReceived(String chargeBoxId) {
         update(chargeBoxId, new ChargeBoxActivity(DateTime.now(), null));
     }
 
+    @Override
     public void pongReceived(String chargeBoxId) {
         update(chargeBoxId, new ChargeBoxActivity(null, DateTime.now()));
     }
@@ -94,6 +96,7 @@ public class ChargeBoxActivityService {
      * The activity of the given stations: the unsaved timestamps in memory, completed with the saved ones.
      * An entry is removed from memory only after it is saved, so a timestamp is always in one or the other.
      */
+    @Override
     public Map<String, ChargeBoxActivity> getLatestActivity(Collection<String> chargeBoxIds) {
         if (chargeBoxIds.isEmpty()) {
             return Map.of();

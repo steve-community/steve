@@ -21,7 +21,7 @@ package de.rwth.idsg.steve.ocpp.soap;
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
 import de.rwth.idsg.steve.repository.impl.ChargePointRepositoryImpl;
-import de.rwth.idsg.steve.service.ChargeBoxActivityService;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import lombok.extern.slf4j.Slf4j;
 import ocpp.cs._2015._10.RegistrationStatus;
@@ -53,7 +53,7 @@ import static org.apache.cxf.ws.addressing.JAXWSAConstants.ADDRESSING_PROPERTIES
  * to send commands to the charging station, since the DB call to list the charge points will filter it out. See
  * {@link ChargePointRepositoryImpl#getChargePointSelect(OcppProtocol, java.util.List, java.util.List)}.
  *
- * 3. Remembers when the station last sent an OCPP message, see {@link ChargeBoxActivityService}.
+ * 3. Remembers when the station last sent an OCPP message, see {@link ChargePointActivityService}.
  *
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 15.06.2015
@@ -64,7 +64,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     private final OcppServerRepository ocppServerRepository;
     private final ChargePointService chargePointService;
-    private final ChargeBoxActivityService chargeBoxActivityService;
+    private final ChargePointActivityService chargePointActivityService;
     private final TaskExecutor taskExecutor;
 
     private static final String BOOT_OPERATION_NAME = "BootNotification";
@@ -72,12 +72,12 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     public MessageHeaderInterceptor(OcppServerRepository ocppServerRepository,
                                     ChargePointService chargePointService,
-                                    ChargeBoxActivityService chargeBoxActivityService,
+                                    ChargePointActivityService chargePointActivityService,
                                     TaskExecutor taskExecutor) {
         super(Phase.PRE_INVOKE);
         this.ocppServerRepository = ocppServerRepository;
         this.chargePointService = chargePointService;
-        this.chargeBoxActivityService = chargeBoxActivityService;
+        this.chargePointActivityService = chargePointActivityService;
         this.taskExecutor = taskExecutor;
     }
 
@@ -122,7 +122,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         // Only for stations in the database, otherwise any caller could fill the memory with made-up ids. This
         // includes a BootNotification of a station that is not accepted, which still passes the check above.
         if (status.isPresent()) {
-            chargeBoxActivityService.ocppMessageReceived(chargeBoxId);
+            chargePointActivityService.ocppMessageReceived(chargeBoxId);
         }
     }
 

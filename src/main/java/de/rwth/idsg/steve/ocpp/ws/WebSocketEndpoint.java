@@ -25,7 +25,7 @@ import de.rwth.idsg.steve.ocpp.OcppVersion;
 import de.rwth.idsg.steve.ocpp.ws.data.CommunicationContext;
 import de.rwth.idsg.steve.ocpp.ws.pipeline.OcppCallHandler;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
-import de.rwth.idsg.steve.service.ChargeBoxActivityService;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.notification.OcppStationWebSocketConnected;
 import de.rwth.idsg.steve.service.notification.OcppStationWebSocketDisconnected;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +56,7 @@ public class WebSocketEndpoint extends ConcurrentWebSocketHandler implements Sub
 
     private final List<OcppCallHandler> versionHandlers;
     private final OcppServerRepository ocppServerRepository;
-    private final ChargeBoxActivityService chargeBoxActivityService;
+    private final ChargePointActivityService chargePointActivityService;
     private final SessionContextStoreHolder sessionContextStoreHolder;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final Messaging.In.Producer inProducer;
@@ -91,7 +91,7 @@ public class WebSocketEndpoint extends ConcurrentWebSocketHandler implements Sub
         }
 
         WebSocketLogger.receivedText(chargeBoxId, session, incomingString);
-        chargeBoxActivityService.ocppMessageReceived(chargeBoxId);
+        chargePointActivityService.ocppMessageReceived(chargeBoxId);
 
         var inMsg = new CommunicationContext.In(
             chargeBoxId,
@@ -105,8 +105,10 @@ public class WebSocketEndpoint extends ConcurrentWebSocketHandler implements Sub
     }
 
     private void handlePongMessage(WebSocketSession session) {
-        WebSocketLogger.receivedPong(getChargeBoxId(session), session);
-        chargeBoxActivityService.pongReceived(getChargeBoxId(session));
+        var chargeBoxId = getChargeBoxId(session);
+
+        WebSocketLogger.receivedPong(chargeBoxId, session);
+        chargePointActivityService.pongReceived(chargeBoxId);
     }
 
     private void handleBinaryMessage(WebSocketSession session) {

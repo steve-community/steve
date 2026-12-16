@@ -87,7 +87,7 @@ public class ChargePointService {
     private final GenericRepository genericRepository;
     private final SteveProperties steveProperties;
     private final PasswordEncoder passwordEncoder;
-    private final ChargeBoxActivityService chargeBoxActivityService;
+    private final ChargePointActivityService chargePointActivityService;
 
     // SOAP-based charge points are stored in DB with an endpoint address.
     // But, for WebSocket-based charge points, the active sessions are stored in memory.
@@ -356,7 +356,7 @@ public class ChargePointService {
             .collect(Collectors.toList());
 
         var primaryKeyLookup = chargePointRepository.getChargeBoxIdPkPair(connectedJsonChargeBoxIds);
-        var activityLookup = chargeBoxActivityService.getLatestActivity(connectedJsonChargeBoxIds);
+        var activityLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
 
         var now = DateTime.now();
         List<OcppJsonStatus> returnList = new ArrayList<>();

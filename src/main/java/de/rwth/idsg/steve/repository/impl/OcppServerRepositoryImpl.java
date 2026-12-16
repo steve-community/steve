@@ -147,7 +147,7 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
         // timestamp keeps the stored one.
         //
         // No guard against moving a timestamp backwards: this is the only writer of both columns, and the saved
-        // values only move forward (see ChargeBoxActivityService).
+        // values only move forward (see ChargePointActivityServiceDefault).
         var batch = ctx.batch(
             ctx.update(CHARGE_BOX)
                .set(lastOcpp, DSL.coalesce(DSL.val(null, lastOcpp), lastOcpp))

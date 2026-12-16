@@ -29,7 +29,7 @@ import de.rwth.idsg.steve.repository.dto.Reservation;
 import de.rwth.idsg.steve.repository.dto.Transaction;
 import de.rwth.idsg.steve.repository.dto.TransactionDetails;
 import de.rwth.idsg.steve.service.CentralSystemService16_Service;
-import de.rwth.idsg.steve.service.ChargeBoxActivityService;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.utils.__DatabasePreparer__;
 import jooq.steve.db.tables.records.TransactionRecord;
 import lombok.extern.slf4j.Slf4j;
@@ -98,7 +98,7 @@ public class OperationalSoapOCPP16Test {
     private DSLContext dslContext;
 
     @Autowired
-    private ChargeBoxActivityService chargeBoxActivityService;
+    private ChargePointActivityService chargePointActivityService;
 
     private __DatabasePreparer__ databasePreparer;
     private String path;
@@ -130,7 +130,7 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertNotNull(boot);
         Assertions.assertNotEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
-        var activity = chargeBoxActivityService.getLatestActivity(List.of(unknownChargeBoxId));
+        var activity = chargePointActivityService.getLatestActivity(List.of(unknownChargeBoxId));
         Assertions.assertEquals(ChargeBoxActivity.NONE, activity.get(unknownChargeBoxId));
     }
 
@@ -168,7 +168,7 @@ public class OperationalSoapOCPP16Test {
         ChargePoint.Details details = databasePreparer.getCBDetails(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertTrue(details.getChargeBox().getOcppProtocol().contains("ocpp1.6"));
 
-        DateTime lastOcppMessage = chargeBoxActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID)
             .lastOcppMessage();
         Assertions.assertFalse(lastOcppMessage.isBefore(before));
@@ -185,7 +185,7 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertNotNull(auth);
         Assertions.assertEquals(AuthorizationStatus.ACCEPTED, auth.getIdTagInfo().getStatus());
-        DateTime lastOcppMessage = chargeBoxActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID)
             .lastOcppMessage();
         Assertions.assertFalse(lastOcppMessage.isBefore(before));

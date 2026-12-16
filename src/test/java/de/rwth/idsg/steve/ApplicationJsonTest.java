@@ -19,7 +19,7 @@
 package de.rwth.idsg.steve;
 
 import de.rwth.idsg.steve.ocpp.OcppVersion;
-import de.rwth.idsg.steve.service.ChargeBoxActivityService;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.utils.OcppJsonChargePoint;
 import de.rwth.idsg.steve.utils.__DatabasePreparer__;
@@ -73,7 +73,7 @@ public class ApplicationJsonTest {
     private ChargePointService chargePointService;
 
     @Autowired
-    private ChargeBoxActivityService chargeBoxActivityService;
+    private ChargePointActivityService chargePointActivityService;
 
     private __DatabasePreparer__ databasePreparer;
 
@@ -192,7 +192,7 @@ public class ApplicationJsonTest {
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
         chargePoint.send(new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG), AuthorizeResponse.class);
 
-        DateTime lastOcppMessage = chargeBoxActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID)
             .lastOcppMessage();
         Assertions.assertFalse(lastOcppMessage.isBefore(before));

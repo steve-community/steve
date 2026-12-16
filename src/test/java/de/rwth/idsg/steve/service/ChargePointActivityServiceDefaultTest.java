@@ -49,19 +49,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-public class ChargeBoxActivityServiceTest {
+public class ChargePointActivityServiceDefaultTest {
 
     private static final DateTime FIRST = new DateTime(2026, 1, 1, 0, 0);
     private static final DateTime SECOND = FIRST.plusMinutes(1);
     private static final DateTime THIRD = SECOND.plusMinutes(1);
 
     private OcppServerRepository repository;
-    private ChargeBoxActivityService service;
+    private ChargePointActivityServiceDefault service;
 
     @BeforeEach
     public void setup() {
         repository = mock(OcppServerRepository.class);
-        service = new ChargeBoxActivityService(repository, mock(TaskScheduler.class), new SteveProperties());
+        service = new ChargePointActivityServiceDefault(repository, mock(TaskScheduler.class), new SteveProperties());
         DateTimeUtils.setCurrentMillisFixed(FIRST.getMillis());
     }
 
@@ -175,7 +175,7 @@ public class ChargeBoxActivityServiceTest {
     public void savesEveryIntervalStartingOneIntervalFromNow() {
         var taskScheduler = mock(TaskScheduler.class);
         var interval = new SteveProperties().getOcpp().getActivitySaveInterval();
-        service = new ChargeBoxActivityService(repository, taskScheduler, new SteveProperties());
+        service = new ChargePointActivityServiceDefault(repository, taskScheduler, new SteveProperties());
         ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
         ArgumentCaptor<Instant> startTime = ArgumentCaptor.forClass(Instant.class);
 
@@ -198,7 +198,7 @@ public class ChargeBoxActivityServiceTest {
         ScheduledFuture<?> scheduledSaving = mock(ScheduledFuture.class);
         when(taskScheduler.scheduleWithFixedDelay(any(Runnable.class), any(Instant.class), any(Duration.class)))
             .thenAnswer(_ -> scheduledSaving);
-        service = new ChargeBoxActivityService(repository, taskScheduler, new SteveProperties());
+        service = new ChargePointActivityServiceDefault(repository, taskScheduler, new SteveProperties());
 
         service.startSaving();
         service.ocppMessageReceived("cb1");

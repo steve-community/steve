@@ -21,7 +21,7 @@ package de.rwth.idsg.steve.issues;
 import de.rwth.idsg.steve.config.WebSocketConfiguration;
 import de.rwth.idsg.steve.ocpp.OcppVersion;
 import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
-import de.rwth.idsg.steve.service.ChargeBoxActivityService;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.utils.Helpers;
 import de.rwth.idsg.steve.utils.OcppJsonChargePoint;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +68,7 @@ public class Issue3IT {
     private DSLContext dslContext;
 
     @Autowired
-    private ChargeBoxActivityService chargeBoxActivityService;
+    private ChargePointActivityService chargePointActivityService;
 
     @Autowired
     private ServerProperties serverProperties;
@@ -135,7 +135,7 @@ public class Issue3IT {
      * any moment.
      */
     private ChargeBoxActivity latestActivity() {
-        return chargeBoxActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
+        return chargePointActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
     }
 
     private DateTime lastPongInDatabase() {

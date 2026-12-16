@@ -20,9 +20,10 @@ package de.rwth.idsg.steve.repository.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
+import lombok.experimental.Accessors;
 import org.joda.time.DateTime;
 
 /**
@@ -32,48 +33,63 @@ import org.joda.time.DateTime;
  */
 public final class OcppTag {
 
+    /**
+     * Returned by list calls. Use {@link OcppTagDetails} for a single OCPP tag.
+     */
     @Getter
-    @Builder
+    @Setter
+    @Accessors(chain = true)
     @ToString
-    public static final class OcppTagOverview {
+    public static class OcppTagOverview {
         @Schema(description = "PK of the OCPP tag")
-        private final Integer ocppTagPk;
+        private Integer ocppTagPk;
 
         @Schema(description = "The OCPP tag")
-        private final String idTag;
+        private String idTag;
 
         @Schema(description = "PK of the user this OCPP tag belongs to (if any)")
-        private final Integer userPk;
+        private Integer userPk;
 
         @Schema(description = "PK of the parent OCPP tag of this OCPP tag")
-        private final Integer parentOcppTagPk;
+        private Integer parentOcppTagPk;
 
         @Schema(description = "The parent OCPP tag of this OCPP tag")
-        private final String parentIdTag;
+        private String parentIdTag;
 
         @Schema(description = "Has the OCPP tag active transactions (i.e. ongoing charging sessions)?")
-        private final boolean inTransaction;
+        private boolean inTransaction;
 
         @Schema(description = "Is the OCPP tag blocked?")
-        private final boolean blocked;
+        private boolean blocked;
 
         /**
          * Only relevant for the web pages. Disabled for API
          */
         @JsonIgnore
         @Schema(hidden = true)
-        private final String expiryDateFormatted;
+        private String expiryDateFormatted;
 
         @Schema(description = "The date/time at which the OCPP tag will expire (if set)")
-        private final DateTime expiryDate;
+        private DateTime expiryDate;
 
         @Schema(description = "The maximum number of active transactions allowed for this OCPP tag")
-        private final Integer maxActiveTransactionCount;
+        private Integer maxActiveTransactionCount;
 
         @Schema(description = "The number of currently active transactions for this OCPP tag")
-        private final Long activeTransactionCount;
+        private Long activeTransactionCount;
 
         @Schema(description = "An additional note")
-        private final String note;
+        private String note;
+    }
+
+    /**
+     * Returned by calls about a single OCPP tag. Holds data that list calls do not return.
+     */
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    @ToString(callSuper = true)
+    public static final class OcppTagDetails extends OcppTagOverview {
+
     }
 }

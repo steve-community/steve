@@ -24,6 +24,7 @@ import de.rwth.idsg.steve.repository.EventRepository;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
 import de.rwth.idsg.steve.repository.ReservationRepository;
 import de.rwth.idsg.steve.repository.SettingsRepository;
+import de.rwth.idsg.steve.repository.dto.ChargePointRegistration;
 import de.rwth.idsg.steve.repository.dto.InsertConnectorStatusParams;
 import de.rwth.idsg.steve.repository.dto.InsertTransactionParams;
 import de.rwth.idsg.steve.repository.dto.UpdateChargeboxParams;
@@ -104,7 +105,9 @@ public class CentralSystemService16_Service {
     public BootNotificationResponse bootNotification(BootNotificationRequest parameters, String chargeBoxIdentity,
                                                      OcppProtocol ocppProtocol) {
 
-        Optional<RegistrationStatus> status = chargePointService.getRegistrationStatus(chargeBoxIdentity);
+        // only read from DB: MessageHeaderInterceptor (SOAP) or WebSocket handshake (JSON) already handled unknown stations
+        var status = chargePointService.getRegistrationDirect(chargeBoxIdentity).map(ChargePointRegistration::registrationStatus);
+
         applicationEventPublisher.publishEvent(new OcppStationBooted(chargeBoxIdentity, status));
         DateTime now = DateTime.now();
 

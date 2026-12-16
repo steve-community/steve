@@ -40,8 +40,7 @@
             <tr><td>Start timestamp</td><td th:text="${task.startTimestamp}"></td></tr>
             <tr><td>End timestamp</td><td th:text="${task.endTimestamp}"></td></tr>
             <tr><td># of charge point requests</td><td th:text="${task.resultMap.size()}"></td></tr>
-            <tr><td># of responses</td><td th:text="${task.responseCount}"></td></tr>
-            <tr><td># of errors</td><td th:text="${task.errorCount}"></td></tr>
+            <tr><td># of pending charge points</td><td th:text="${task.resultMap.size() - task.completedStations.size()}"></td></tr>
         </table>
     </center>
     <br>

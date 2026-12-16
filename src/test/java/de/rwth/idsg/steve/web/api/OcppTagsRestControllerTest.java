@@ -25,6 +25,7 @@ import de.rwth.idsg.steve.utils.DateTimeUtils;
 import de.rwth.idsg.steve.web.dto.BooleanType;
 import de.rwth.idsg.steve.web.dto.OcppTagForm;
 import de.rwth.idsg.steve.web.dto.OcppTagQueryForm;
+import jooq.steve.db.tables.records.OcppTagActivityRecord;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +44,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -54,6 +56,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -102,7 +105,7 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
     @DisplayName("GET all: Test with one result, expected 200")
     public void test2() throws Exception {
         // given
-        List<OcppTag.OcppTagOverview> results = List.of(OcppTag.OcppTagOverview.builder().ocppTagPk(96).build());
+        List<OcppTag.OcppTagOverview> results = List.of(new OcppTag.OcppTagOverview().setOcppTagPk(96));
 
         // when
         when(ocppTagService.getOverview(any())).thenReturn(results);
@@ -141,19 +144,18 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
     public void test5() throws Exception {
         // given
         DateTime someDate = DateTime.parse("2020-10-01T00:00:00.000Z");
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder()
-            .ocppTagPk(121)
-            .idTag("id-1")
-            .parentOcppTagPk(454)
-            .parentIdTag("parent-id-1")
-            .inTransaction(false)
-            .blocked(true)
-            .expiryDate(someDate)
-            .expiryDateFormatted(DateTimeUtils.humanize(someDate))
-            .maxActiveTransactionCount(4)
-            .activeTransactionCount(0L)
-            .note("some note")
-            .build();
+        OcppTag.OcppTagOverview result = new OcppTag.OcppTagOverview()
+            .setOcppTagPk(121)
+            .setIdTag("id-1")
+            .setParentOcppTagPk(454)
+            .setParentIdTag("parent-id-1")
+            .setInTransaction(false)
+            .setBlocked(true)
+            .setExpiryDate(someDate)
+            .setExpiryDateFormatted(DateTimeUtils.humanize(someDate))
+            .setMaxActiveTransactionCount(4)
+            .setActiveTransactionCount(0L)
+            .setNote("some note");
 
         // when
         when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
@@ -194,7 +196,7 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
     @DisplayName("GET one: Entity not found, expected 404")
     public void test7() throws Exception {
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(Collections.emptyList());
+        when(ocppTagService.getDetails(eq(12))).thenThrow(new SteveException.NotFound("Could not find this ocppTag"));
 
         // then
         mockMvc.perform(get("/api/v1/ocppTags/12"))
@@ -206,10 +208,11 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
     @DisplayName("GET one: One entity found, expected 200")
     public void test8() throws Exception {
         // given
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder().ocppTagPk(12).build();
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(12);
 
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
+        when(ocppTagService.getDetails(eq(12))).thenReturn(result);
 
         // then
         mockMvc.perform(get("/api/v1/ocppTags/12"))
@@ -265,14 +268,13 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         OcppTagForm form = new OcppTagForm();
         form.setIdTag("id-123");
 
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder()
-            .ocppTagPk(ocppTagPk)
-            .idTag(form.getIdTag())
-            .build();
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(ocppTagPk);
+        result.setIdTag(form.getIdTag());
 
         // when
         when(ocppTagService.addOcppTag(eq(form))).thenReturn(ocppTagPk);
-        when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenReturn(result);
 
         // then
         mockMvc.perform(
@@ -296,14 +298,13 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         form.setIdTag("id-123");
         form.setNote("note-1");
 
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder()
-            .ocppTagPk(ocppTagPk)
-            .idTag(form.getIdTag())
-            .note(form.getNote())
-            .build();
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(ocppTagPk);
+        result.setIdTag(form.getIdTag());
+        result.setNote(form.getNote());
 
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenReturn(result);
 
         // then
         mockMvc.perform(
@@ -367,14 +368,13 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         // given
         int ocppTagPk = 123;
 
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder()
-            .ocppTagPk(ocppTagPk)
-            .idTag("id-123")
-            .note("note-2")
-            .build();
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(ocppTagPk);
+        result.setIdTag("id-123");
+        result.setNote("note-2");
 
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenReturn(result);
 
         // then
         mockMvc.perform(delete("/api/v1/ocppTags/" + ocppTagPk))
@@ -390,14 +390,13 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         // given
         int ocppTagPk = 123;
 
-        OcppTag.OcppTagOverview result = OcppTag.OcppTagOverview.builder()
-            .ocppTagPk(ocppTagPk)
-            .idTag("id-123")
-            .note("note-2")
-            .build();
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(ocppTagPk);
+        result.setIdTag("id-123");
+        result.setNote("note-2");
 
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(List.of(result));
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenReturn(result);
         doThrow(new SteveException("failed")).when(ocppTagService).deleteOcppTag(eq(ocppTagPk));
 
         // then
@@ -413,7 +412,7 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         int ocppTagPk = 123;
 
         // when
-        when(ocppTagService.getOverview(any())).thenReturn(List.of());
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenThrow(new SteveException.NotFound("Could not find this ocppTag"));
 
         // then
         mockMvc.perform(delete("/api/v1/ocppTags/" + ocppTagPk))
@@ -445,7 +444,7 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
             .andExpectAll(errorJsonMatchers());
 
         verify(ocppTagService, times(0)).removeUnknown(anyList());
-        verify(ocppTagService, times(0)).getOverview(any(OcppTagQueryForm.OcppTagQueryFormForApi.class));
+        verify(ocppTagService, times(0)).getDetails(anyInt());
     }
 
     @Test
@@ -512,6 +511,61 @@ public class OcppTagsRestControllerTest extends AbstractControllerTest {
         assertEquals(capturedForm.getExpired(), BooleanType.ALL);
         assertEquals(capturedForm.getInTransaction(), BooleanType.ALL);
         assertEquals(capturedForm.getBlocked(), BooleanType.FALSE);
+    }
+
+    @Test
+    @DisplayName("PATCH expire: Entity not found, expected 404")
+    public void test22() throws Exception {
+        // given
+        int ocppTagPk = 123;
+
+        // when
+        when(ocppTagService.getRecord(eq(ocppTagPk))).thenReturn(null);
+
+        // then
+        mockMvc.perform(patch("/api/v1/ocppTags/" + ocppTagPk + "/expire"))
+            .andExpect(status().isNotFound())
+            .andExpectAll(errorJsonMatchers());
+
+        verify(ocppTagService, times(0)).updateOcppTag(any());
+        verify(ocppTagService, times(0)).getDetails(anyInt());
+    }
+
+    @Test
+    @DisplayName("PATCH expire: Entity expired, expected 200")
+    public void test23() throws Exception {
+        // given
+        int ocppTagPk = 123;
+
+        var record = new OcppTagActivityRecord();
+        record.setOcppTagPk(ocppTagPk);
+        record.setIdTag("id-123");
+        record.setNote("note-3");
+
+        var result = new OcppTag.OcppTagDetails();
+        result.setOcppTagPk(ocppTagPk);
+        result.setIdTag("id-123");
+        result.setNote("note-3");
+
+        ArgumentCaptor<OcppTagForm> formToCapture = ArgumentCaptor.forClass(OcppTagForm.class);
+
+        // when
+        when(ocppTagService.getRecord(eq(ocppTagPk))).thenReturn(record);
+        when(ocppTagService.getDetails(eq(ocppTagPk))).thenReturn(result);
+
+        // then
+        mockMvc.perform(patch("/api/v1/ocppTags/" + ocppTagPk + "/expire"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ocppTagPk").value("123"))
+            .andExpect(jsonPath("$.idTag").value("id-123"));
+
+        verify(ocppTagService).updateOcppTag(formToCapture.capture());
+        var capturedForm = formToCapture.getValue();
+
+        assertEquals(ocppTagPk, capturedForm.getOcppTagPk());
+        assertEquals("id-123", capturedForm.getIdTag());
+        assertEquals("note-3", capturedForm.getNote());
+        assertNotNull(capturedForm.getExpiryDate());
     }
 
     private static ResultMatcher[] errorJsonMatchers() {

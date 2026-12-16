@@ -22,6 +22,7 @@ import de.rwth.idsg.steve.ocpp.Ocpp15AndAboveTask;
 import de.rwth.idsg.steve.ocpp.OcppCallback;
 import de.rwth.idsg.steve.service.OcppTagService;
 import de.rwth.idsg.steve.web.dto.ocpp.SendLocalListParams;
+import lombok.extern.slf4j.Slf4j;
 import ocpp.cp._2015._10.AuthorizationData;
 import ocpp.cp._2015._10.UpdateStatus;
 
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 09.03.2018
  */
+@Slf4j
 public class SendLocalListTask extends Ocpp15AndAboveTask<SendLocalListParams, UpdateStatus> {
 
     private final ocpp.cp._2015._10.SendLocalListRequest request;
@@ -73,7 +75,7 @@ public class SendLocalListTask extends Ocpp15AndAboveTask<SendLocalListParams, U
     public AsyncHandler<ocpp.cp._2012._06.SendLocalListResponse> getOcpp15Handler(String chargeBoxId) {
         return res -> {
             try {
-                success(chargeBoxId, UpdateStatus.fromValue(res.get().getStatus().value()));
+                success(chargeBoxId, toOcpp16(res.get().getStatus()));
             } catch (Exception e) {
                 failed(chargeBoxId, e);
             }
@@ -137,9 +139,27 @@ public class SendLocalListTask extends Ocpp15AndAboveTask<SendLocalListParams, U
     }
 
     private static ocpp.cp._2012._06.IdTagInfo toOcpp15(ocpp.cp._2015._10.IdTagInfo ocpp16) {
+        // idTags to be deleted have no IdTagInfo
+        if (ocpp16 == null) {
+            return null;
+        }
+
         return new ocpp.cp._2012._06.IdTagInfo()
                 .withParentIdTag(ocpp16.getParentIdTag())
                 .withExpiryDate(ocpp16.getExpiryDate())
                 .withStatus(ocpp.cp._2012._06.AuthorizationStatus.fromValue(ocpp16.getStatus().value()));
+    }
+
+    private static UpdateStatus toOcpp16(ocpp.cp._2012._06.UpdateStatus status) {
+        return switch (status) {
+            case ACCEPTED -> UpdateStatus.ACCEPTED;
+            case FAILED -> UpdateStatus.FAILED;
+            case HASH_ERROR -> {
+                log.warn("UpdateStatus.HASH_ERROR does not exist in OCPP 1.6. Mapping to UpdateStatus.FAILED");
+                yield UpdateStatus.FAILED;
+            }
+            case NOT_SUPPORTED -> UpdateStatus.NOT_SUPPORTED;
+            case VERSION_MISMATCH -> UpdateStatus.VERSION_MISMATCH;
+        };
     }
 }

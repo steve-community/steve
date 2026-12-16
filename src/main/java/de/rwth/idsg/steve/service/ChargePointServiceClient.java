@@ -45,7 +45,7 @@ import de.rwth.idsg.steve.ocpp.task.RemoteStopTransactionTask;
 import de.rwth.idsg.steve.ocpp.task.ReserveNowTask;
 import de.rwth.idsg.steve.ocpp.task.ResetTask;
 import de.rwth.idsg.steve.ocpp.task.SendLocalListTask;
-import de.rwth.idsg.steve.ocpp.task.SetChargingProfileTask;
+import de.rwth.idsg.steve.ocpp.task.SetChargingProfileTaskAdhoc;
 import de.rwth.idsg.steve.ocpp.task.SetChargingProfileTaskFromDB;
 import de.rwth.idsg.steve.ocpp.task.SignedUpdateFirmwareTask;
 import de.rwth.idsg.steve.ocpp.task.TriggerMessageTask;
@@ -107,6 +107,7 @@ import ocpp.cp._2015._10.GetDiagnosticsResponse;
 import ocpp.cp._2015._10.RemoteStartStopStatus;
 import ocpp.cp._2015._10.ReservationStatus;
 import ocpp.cp._2015._10.ResetStatus;
+import ocpp.cp._2015._10.SetChargingProfileRequest;
 import ocpp.cp._2015._10.TriggerMessageStatus;
 import ocpp.cp._2015._10.UnlockStatus;
 import ocpp.cp._2015._10.UpdateStatus;
@@ -232,8 +233,15 @@ public class ChargePointServiceClient {
                 @Override
                 public void success(CommunicationTask<?, ConfigurationStatus> task, String chargeBoxId, ConfigurationStatus response) {
                     if (response == ACCEPTED) {
+                        // only the station that accepted, not every selected station
+                        var respondingStation = ocpp15AndAboveStations.stream()
+                            .filter(cps -> cps.getChargeBoxId().equals(chargeBoxId))
+                            .toList();
+                        if (respondingStation.isEmpty()) {
+                            return;
+                        }
                         var params = new GetConfigurationParams();
-                        params.setChargePointSelectList(ocpp15AndAboveStations);
+                        params.setChargePointSelectList(respondingStation);
                         getConfiguration(params);
                     }
                 }
@@ -475,10 +483,15 @@ public class ChargePointServiceClient {
         return executeForEach(task, c -> invoker.triggerMessage(c, task));
     }
 
+    /**
+     * Sends a charging profile that is not stored in the database (ad hoc).
+     */
     @SafeVarargs
-    public final int setChargingProfile(SetChargingProfileTask task,
+    public final int setChargingProfile(MultipleChargePointSelect params,
+                                        SetChargingProfileRequest request,
                                         OcppCallback<ChargingProfileStatus>... callbacks) {
-        prepareAndCheck(task.getParams());
+        prepareAndCheck(params);
+        SetChargingProfileTaskAdhoc task = new SetChargingProfileTaskAdhoc(params, request);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -490,11 +503,16 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int setChargingProfile(SetChargingProfileParams params,
                                         OcppCallback<ChargingProfileStatus>... callbacks) {
-        ChargingProfile.Details details = chargingProfileRepository.getDetails(params.getChargingProfilePk());
+        var details = chargingProfileRepository.getDetails(params.getChargingProfilePk());
 
+        prepareAndCheck(params);
         SetChargingProfileTaskFromDB task = new SetChargingProfileTaskFromDB(params, details, chargingProfileRepository);
 
-        return setChargingProfile(task, callbacks);
+        for (var callback : callbacks) {
+            task.addCallback(callback);
+        }
+
+        return executeForEach(task, c -> invoker.setChargingProfile(c, task));
     }
 
     @SafeVarargs
@@ -636,7 +654,18 @@ public class ChargePointServiceClient {
     private int executeForEach(CommunicationTask<?, ?> task, Consumer<ChargePointSelect> consumer) {
         int taskId = taskStore.add(task);
         try {
-            taskExecutor.execute(() -> task.getParams().getChargePointSelectList().forEach(consumer));
+            taskExecutor.execute(() -> {
+                // A problem with one station (e.g. the request cannot be built) must neither prevent
+                // the communication with the remaining stations, nor leave the task unfinished.
+                for (ChargePointSelect cps : task.getParams().getChargePointSelectList()) {
+                    try {
+                        consumer.accept(cps);
+                    } catch (Exception e) {
+                        log.error("Exception occurred for station '{}'", cps.getChargeBoxId(), e);
+                        task.failed(cps.getChargeBoxId(), e);
+                    }
+                }
+            });
         } catch (RejectedExecutionException e) {
             taskStore.remove(taskId, task);
             throw e;

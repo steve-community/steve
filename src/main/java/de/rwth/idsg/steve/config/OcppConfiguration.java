@@ -35,6 +35,9 @@ import org.apache.cxf.feature.Feature;
 import org.apache.cxf.interceptor.Interceptor;
 import org.apache.cxf.jaxws.EndpointImpl;
 import org.apache.cxf.message.Message;
+import org.apache.cxf.phase.Phase;
+import org.apache.cxf.validation.BeanValidationInInterceptor;
+import org.apache.cxf.validation.BeanValidationOutInterceptor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -59,6 +62,7 @@ public class OcppConfiguration {
     private final MessageHeaderInterceptor messageHeaderInterceptor;
 
     private final MessageIdInterceptor messageIdInterceptor = new MessageIdInterceptor();
+    private final BeanValidationInInterceptor requestValidator = beanValidationInInterceptor();
 
     @Bean
     @ConditionalOnMissingBean(CertificateSigningService.class)
@@ -105,7 +109,10 @@ public class OcppConfiguration {
 
     private EndpointImpl createDefaultEndpoint(Object serviceBean, String address) {
         return createEndpoint(
-            serviceBean, address, List.of(messageIdInterceptor, messageHeaderInterceptor), List.of(LoggingFeatureProxy.INSTANCE.get())
+            serviceBean,
+            address,
+            List.of(messageIdInterceptor, messageHeaderInterceptor, requestValidator), // validate after authorization
+            List.of(LoggingFeatureProxy.INSTANCE.get())
         );
     }
 
@@ -117,5 +124,33 @@ public class OcppConfiguration {
         endpoint.getFeatures().addAll(features);
         endpoint.publish(address);
         return endpoint;
+    }
+
+    // -------------------------------------------------------------------------
+    // SOAP message validation
+    // -------------------------------------------------------------------------
+
+    /**
+     * Check incoming REQUEST messages from stations.
+     */
+    private static BeanValidationInInterceptor beanValidationInInterceptor() {
+        return new BeanValidationInInterceptor();
+    }
+
+    /**
+     * Check incoming RESPONSE messages from stations.
+     *
+     * Validates the responses of stations right after unmarshalling, as we do for JSON. This is necessary because JAXB
+     * just sets a field to null, if a required element is missing or an enum value is unknown.
+     *
+     * CXF's validation features cover the server side and the requests of a client, but not the responses it receives.
+     * Therefore, we use the interceptor with which a server validates its outgoing responses.
+     */
+    public static BeanValidationOutInterceptor beanValidationOutInterceptor() {
+        var validator = new BeanValidationOutInterceptor(Phase.PRE_LOGICAL); // the first phase after UNMARSHAL
+        validator.setEnforceOnlyBeanConstraints(true);
+        // a client has no service object, but the interceptor skips the validation without one. it is not used otherwise.
+        validator.setServiceObject(new Object());
+        return validator;
     }
 }

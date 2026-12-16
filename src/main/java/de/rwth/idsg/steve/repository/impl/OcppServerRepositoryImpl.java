@@ -134,8 +134,8 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
     }
 
     @Override
-    public void updateChargeboxActivity(Map<String, DateTime> lastOcppMessageByChargeBoxId) {
-        if (CollectionUtils.isEmpty(lastOcppMessageByChargeBoxId)) {
+    public void updateChargeboxActivity(Map<String, DateTime> lastHeartbeatByChargeBoxId) {
+        if (CollectionUtils.isEmpty(lastHeartbeatByChargeBoxId)) {
             return;
         }
 
@@ -145,14 +145,14 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
         // values only move forward (see ChargePointActivityServiceDefault).
         var batch = ctx.batch(
             ctx.update(CHARGE_BOX)
-               .set(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, (DateTime) null)
+               .set(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP, (DateTime) null)
                .where(CHARGE_BOX.CHARGE_BOX_ID.eq((String) null))
         );
 
         // Map rows to bind parameters sequentially
-        for (var entry : lastOcppMessageByChargeBoxId.entrySet()) {
+        for (var entry : lastHeartbeatByChargeBoxId.entrySet()) {
             batch.bind(
-                entry.getValue(), // lastOcppMessage
+                entry.getValue(), // lastHeartbeat
                 entry.getKey() // chargeBoxId
             );
         }
@@ -162,10 +162,10 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
 
     @Override
     public Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds) {
-        return ctx.select(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP)
+        return ctx.select(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
                   .from(CHARGE_BOX)
                   .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
-                  .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP);
+                  .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
     }
 
     @Override

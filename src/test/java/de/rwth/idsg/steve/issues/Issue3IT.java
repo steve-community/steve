@@ -49,8 +49,9 @@ import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
  *
  * <p>This is the wire-level statement of what the property is for: a station that sends no OCPP message
  * at all still exchanges ping/pong, and only a ping can move its last pong here — nothing else in
- * this test talks to the server after the upgrade. A pong is not an OCPP message, so the time of the last
- * OCPP message must stay untouched. The pong is kept in memory, with the session it was received on.
+ * this test talks to the server after the upgrade. A pong is not an OCPP message, so the last heartbeat (the
+ * time of the last OCPP message) must stay untouched. The pong is kept in memory, with the session it was
+ * received on.
  *
  * @see <a href="https://github.com/steve-community/steve/issues/3">Issue 3</a>
  */
@@ -95,14 +96,14 @@ public class Issue3IT {
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, chargeBoxId, jsonPath()).start();
         try {
             Assertions.assertNull(lastPong(), "precondition: no pong received yet");
-            Assertions.assertNull(lastOcppMessage(), "precondition: no OCPP message received yet");
+            Assertions.assertNull(lastHeartbeat(), "precondition: no OCPP message received yet");
 
             Assertions.assertNotNull(
                 await(this::lastPong),
                 "an idle session should have been pinged, and the pong recorded"
             );
-            Assertions.assertNull(lastOcppMessage(), "a pong should not move the last OCPP message");
-            Assertions.assertNull(lastOcppMessageInDatabase(), "a pong should not move the last OCPP message");
+            Assertions.assertNull(lastHeartbeat(), "a pong should not move the last heartbeat");
+            Assertions.assertNull(lastHeartbeatInDatabase(), "a pong should not move the last heartbeat");
         } finally {
             chargePoint.close();
         }
@@ -128,7 +129,7 @@ public class Issue3IT {
     /**
      * Unsaved in memory, or else saved: a periodic save can remove the in-memory entry at any moment.
      */
-    private DateTime lastOcppMessage() {
+    private DateTime lastHeartbeat() {
         return chargePointActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
     }
 
@@ -146,11 +147,11 @@ public class Issue3IT {
         return sessions.getFirst().getLastPongDT();
     }
 
-    private DateTime lastOcppMessageInDatabase() {
-        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP)
+    private DateTime lastHeartbeatInDatabase() {
+        return dslContext.select(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))
-            .fetchOne(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP);
+            .fetchOne(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
     }
 
     private String registerStation() {

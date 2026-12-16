@@ -40,13 +40,13 @@ public class ChargePointQueryForm {
     private String description;
     private String note;
     private OcppVersion ocppVersion;
-    private QueryPeriodType lastOcppMessagePeriod;
+    private QueryPeriodType heartbeatPeriod;
 
     /**
      * Init with sensible default values
      */
     public ChargePointQueryForm() {
-        lastOcppMessagePeriod = QueryPeriodType.ALL;
+        heartbeatPeriod = QueryPeriodType.ALL;
     }
 
     public boolean isSetOcppVersion() {

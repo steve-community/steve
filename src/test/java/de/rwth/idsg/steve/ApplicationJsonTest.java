@@ -186,21 +186,21 @@ public class ApplicationJsonTest {
     }
 
     @Test
-    public void testOcppMessageUpdatesLastOcppMessage() {
+    public void testOcppMessageUpdatesLastHeartbeat() {
         DateTime before = DateTime.now();
 
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
         chargePoint.send(new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG), AuthorizeResponse.class);
 
-        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID);
-        Assertions.assertFalse(lastOcppMessage.isBefore(before));
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
 
         chargePoint.close();
     }
 
     @Test
-    public void testOcppJsonStatusShowsLastOcppMessage() {
+    public void testOcppJsonStatusShowsLastHeartbeat() {
         DateTime before = DateTime.now();
 
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
@@ -210,7 +210,7 @@ public class ApplicationJsonTest {
             .filter(it -> REGISTERED_CHARGE_BOX_ID.equals(it.getChargeBoxId()))
             .findFirst()
             .orElseThrow();
-        Assertions.assertFalse(status.getLastOcppMessageDT().isBefore(before));
+        Assertions.assertFalse(status.getLastHeartbeatDT().isBefore(before));
 
         chargePoint.close();
     }

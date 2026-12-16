@@ -103,7 +103,15 @@
                     <tr><td>Meter Serial Number:</td><td th:text="${cp.chargeBox.meterSerialNumber}"></td></tr>
                     <tr><td>Diagnostics Status:</td><td th:text="${cp.chargeBox.diagnosticsStatus}"></td></tr>
                     <tr><td>Diagnostics Timestamp:</td><td th:text="${cp.chargeBox.diagnosticsTimestamp}"></td></tr>
-                    <tr><td>Last OCPP Message Timestamp:</td><td th:text="${cp.chargeBox.lastOcppMessageTimestamp}"></td></tr>
+                    <tr>
+                        <td>Last Heartbeat Timestamp:</td>
+                        <td>
+                            <th:block th:text="${cp.chargeBox.lastHeartbeatTimestamp}" />
+                            <a class="tooltip" href="#"><img th:src="@{/static/images/info.png}" style="vertical-align:middle">
+                                <span>The time of the last OCPP message of any kind from the charge point. It is saved periodically, so it can lag by a few minutes.</span>
+                            </a>
+                        </td>
+                    </tr>
                     <tr><td>CPO Name:</td><td th:text="${cp.cpoName}"></td></tr>
                     <tr>
                         <td>Insert connector status after start/stop transaction:

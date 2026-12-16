@@ -36,8 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 
 /**
- * Keeps the time of the last OCPP message of each station in memory, and saves them to the database periodically
- * and on shutdown. This way, the database load does not depend on how often stations send messages.
+ * Keeps the last heartbeat of each station in memory, and saves them to the database periodically and on shutdown.
+ * This way, the database load does not depend on how often stations send messages.
  *
  * <p>The saved timestamps can therefore lag by up to {@code steve.ocpp.activity-save-interval}, or lose that
  * much on a crash. Only what is not saved yet is kept in memory: a station's entry is removed once it is saved,

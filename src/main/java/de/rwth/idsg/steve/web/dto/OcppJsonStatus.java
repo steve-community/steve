@@ -46,11 +46,13 @@ public final class OcppJsonStatus {
     @JsonIgnore
     private final String connectionDuration;
 
-    @JsonProperty("lastOcppMessage")
-    private final DateTime lastOcppMessageDT;
+    // The last OCPP message of any kind from the station (see ChargePointActivityService)
+    @JsonProperty("lastHeartbeat")
+    private final DateTime lastHeartbeatDT;
     @JsonIgnore
-    private final String lastOcppMessage;
+    private final String lastHeartbeat;
 
+    // The last WebSocket pong on this session
     @JsonProperty("lastPong")
     private final DateTime lastPongDT;
     @JsonIgnore

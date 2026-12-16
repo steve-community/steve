@@ -116,7 +116,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         });
 
         // -------------------------------------------------------------------------
-        // 3. update last OCPP message
+        // 3. update last heartbeat, i.e. the time of the last OCPP message of any kind
         // -------------------------------------------------------------------------
 
         // Only for stations in the database, otherwise any caller could fill the memory with made-up ids. This

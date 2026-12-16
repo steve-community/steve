@@ -36,7 +36,8 @@ import java.util.Map;
 public final class Statistics {
     // Number of chargeboxes, ocppTags, users, reservations, transactions
     private final Integer numChargeBoxes, numOcppTags, numUsers, numReservations, numTransactions,
-    // Stations by the day of their last OCPP message
+    // Stations by the day of their last heartbeat, i.e. of their last OCPP message of any kind
+    // (see ChargePointActivityService)
     heartbeatToday, heartbeatYesterday, heartbeatEarlier;
 
     // Number of connected WebSocket/JSON chargeboxes

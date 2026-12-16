@@ -70,9 +70,10 @@ steve:
     # below our default. Keep it under the Jetty idle timeout, minimum 1s, or 0 to disable pings entirely.
     ws-ping-interval: 15m
 
-    # SteVe keeps the time of the last OCPP message of each station in memory, and saves it to the database at
-    # this interval and on shutdown. The timestamp in the database (e.g. on the charge point pages) can therefore
-    # lag by up to this interval. Minimum 1s.
+    # SteVe keeps the last heartbeat of each station in memory, and saves it to the database at this interval
+    # and on shutdown. The last heartbeat is the time of the last OCPP message of any kind, not only of a
+    # Heartbeat. The value in the database (charge_box.last_heartbeat_timestamp, also shown on the charge point
+    # pages) can therefore lag by up to this interval. Minimum 1s.
     activity-save-interval: 5m
 
     # OCPP 1.6 security config.

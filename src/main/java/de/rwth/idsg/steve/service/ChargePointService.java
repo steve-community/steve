@@ -355,14 +355,14 @@ public class ChargePointService {
             .collect(Collectors.toList());
 
         var primaryKeyLookup = chargePointRepository.getChargeBoxIdPkPair(connectedJsonChargeBoxIds);
-        var lastOcppMessageLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
+        var lastHeartbeatLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
 
         var now = DateTime.now();
         List<OcppJsonStatus> returnList = new ArrayList<>();
 
-        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup, lastOcppMessageLookup);
-        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup, lastOcppMessageLookup);
-        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup, lastOcppMessageLookup);
+        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup, lastHeartbeatLookup);
+        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup, lastHeartbeatLookup);
+        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup, lastHeartbeatLookup);
         return returnList;
     }
 
@@ -425,13 +425,13 @@ public class ChargePointService {
 
     private static void appendList(Map<String, Collection<SessionContext>> map, List<OcppJsonStatus> returnList,
                                    DateTime now, OcppVersion version, Map<String, Integer> primaryKeyLookup,
-                                   Map<String, DateTime> lastOcppMessageLookup) {
+                                   Map<String, DateTime> lastHeartbeatLookup) {
 
         for (var entry : map.entrySet()) {
             var chargeBoxId = entry.getKey();
             var sessionContexts = entry.getValue();
 
-            DateTime lastOcppMessage = lastOcppMessageLookup.get(chargeBoxId);
+            DateTime lastHeartbeat = lastHeartbeatLookup.get(chargeBoxId);
 
             for (var ctx : sessionContexts) {
                 DateTime openSince = ctx.getOpenSince();
@@ -450,8 +450,8 @@ public class ChargePointService {
                     .connectedSinceDT(openSince)
                     .connectedSince(DateTimeUtils.humanize(openSince))
                     .connectionDuration(DateTimeUtils.timeElapsed(openSince, now))
-                    .lastOcppMessageDT(lastOcppMessage)
-                    .lastOcppMessage(DateTimeUtils.humanize(lastOcppMessage))
+                    .lastHeartbeatDT(lastHeartbeat)
+                    .lastHeartbeat(DateTimeUtils.humanize(lastHeartbeat))
                     .lastPongDT(lastPong)
                     .lastPong(DateTimeUtils.humanize(lastPong))
                     .version(version)

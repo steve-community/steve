@@ -47,8 +47,9 @@ public interface OcppServerRepository {
 
     /**
      * Saves the time of the last OCPP message of each station, in one batch.
+     * See {@link de.rwth.idsg.steve.service.ChargePointActivityService}
      */
-    void updateChargeboxActivity(Map<String, DateTime> lastOcppMessageByChargeBoxId);
+    void updateChargeboxActivity(Map<String, DateTime> lastHeartbeatByChargeBoxId);
     Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds);
 
     void insertConnectorStatus(InsertConnectorStatusParams params);

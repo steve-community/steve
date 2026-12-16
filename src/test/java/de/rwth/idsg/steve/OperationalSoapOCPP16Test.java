@@ -167,9 +167,9 @@ public class OperationalSoapOCPP16Test {
         ChargePoint.Details details = databasePreparer.getCBDetails(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertTrue(details.getChargeBox().getOcppProtocol().contains("ocpp1.6"));
 
-        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID);
-        Assertions.assertFalse(lastOcppMessage.isBefore(before));
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
     }
 
     @Test
@@ -183,9 +183,9 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertNotNull(auth);
         Assertions.assertEquals(AuthorizationStatus.ACCEPTED, auth.getIdTagInfo().getStatus());
-        DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
             .get(REGISTERED_CHARGE_BOX_ID);
-        Assertions.assertFalse(lastOcppMessage.isBefore(before));
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
     }
 
     @Test

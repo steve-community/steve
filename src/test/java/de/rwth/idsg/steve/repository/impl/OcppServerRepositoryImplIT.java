@@ -115,10 +115,10 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
 
     @Test
     public void updateChargeboxActivity() {
-        DateTime ocppMessage = DateTime.now().withMillisOfSecond(123);
-        assertNoDatabaseException(() -> repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, ocppMessage)));
+        DateTime heartbeat = DateTime.now().withMillisOfSecond(123);
+        assertNoDatabaseException(() -> repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, heartbeat)));
 
-        assertSameInstant(ocppMessage, fetchLastOcppMessage(KNOWN_CHARGE_BOX_ID));
+        assertSameInstant(heartbeat, fetchLastHeartbeat(KNOWN_CHARGE_BOX_ID));
     }
 
     @Test
@@ -135,9 +135,9 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
             otherChargeBoxId, ts.plusMinutes(1)
         ));
 
-        assertSameInstant(ts, fetchLastOcppMessage(KNOWN_CHARGE_BOX_ID));
-        assertSameInstant(ts.plusMinutes(1), fetchLastOcppMessage(otherChargeBoxId));
-        Assertions.assertNull(fetchLastOcppMessage(untouchedChargeBoxId));
+        assertSameInstant(ts, fetchLastHeartbeat(KNOWN_CHARGE_BOX_ID));
+        assertSameInstant(ts.plusMinutes(1), fetchLastHeartbeat(otherChargeBoxId));
+        Assertions.assertNull(fetchLastHeartbeat(untouchedChargeBoxId));
     }
 
     @Test
@@ -300,11 +300,11 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
             .execute();
     }
 
-    private DateTime fetchLastOcppMessage(String chargeBoxId) {
-        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP)
+    private DateTime fetchLastHeartbeat(String chargeBoxId) {
+        return dslContext.select(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.eq(chargeBoxId))
-            .fetchOne(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP);
+            .fetchOne(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
     }
 
     private static void assertSameInstant(DateTime expected, DateTime actual) {

@@ -20,7 +20,6 @@ package de.rwth.idsg.steve.repository.impl;
 
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.repository.dto.InsertConnectorStatusParams;
 import de.rwth.idsg.steve.repository.dto.InsertTransactionParams;
 import de.rwth.idsg.steve.repository.dto.UpdateChargeboxParams;
@@ -32,7 +31,6 @@ import jooq.steve.db.tables.records.TransactionRecord;
 import ocpp.cs._2015._10.MeterValue;
 import org.joda.time.DateTime;
 import org.jooq.DSLContext;
-import org.jooq.Record2;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,14 +116,9 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
     @Test
     public void updateChargeboxActivity() {
         DateTime ocppMessage = DateTime.now().withMillisOfSecond(123);
-        DateTime pong = ocppMessage.plusMillis(1);
-        assertNoDatabaseException(() -> repository.updateChargeboxActivity(
-            Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ocppMessage, pong))
-        ));
+        assertNoDatabaseException(() -> repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, ocppMessage)));
 
-        var stored = fetchActivity(KNOWN_CHARGE_BOX_ID);
-        assertSameInstant(ocppMessage, stored.value1());
-        assertSameInstant(pong, stored.value2());
+        assertSameInstant(ocppMessage, fetchLastOcppMessage(KNOWN_CHARGE_BOX_ID));
     }
 
     @Test
@@ -138,38 +131,24 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
         DateTime ts = DateTime.now().withMillisOfSecond(0);
 
         repository.updateChargeboxActivity(Map.of(
-            KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts, null),
-            otherChargeBoxId, new ChargeBoxActivity(null, ts)
+            KNOWN_CHARGE_BOX_ID, ts,
+            otherChargeBoxId, ts.plusMinutes(1)
         ));
 
-        assertSameInstant(ts, fetchActivity(KNOWN_CHARGE_BOX_ID).value1());
-        assertSameInstant(ts, fetchActivity(otherChargeBoxId).value2());
-        Assertions.assertNull(fetchActivity(untouchedChargeBoxId).value1());
-        Assertions.assertNull(fetchActivity(untouchedChargeBoxId).value2());
+        assertSameInstant(ts, fetchLastOcppMessage(KNOWN_CHARGE_BOX_ID));
+        assertSameInstant(ts.plusMinutes(1), fetchLastOcppMessage(otherChargeBoxId));
+        Assertions.assertNull(fetchLastOcppMessage(untouchedChargeBoxId));
     }
 
     @Test
     public void getChargeboxActivity() {
         DateTime ts = DateTime.now().withMillisOfSecond(0);
-        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts, null)));
+        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, ts));
 
         var activity = repository.getChargeboxActivity(List.of(KNOWN_CHARGE_BOX_ID, "unknown"));
 
         Assertions.assertEquals(1, activity.size());
-        Assertions.assertEquals(ts.getMillis(), activity.get(KNOWN_CHARGE_BOX_ID).lastOcppMessage().getMillis());
-        Assertions.assertNull(activity.get(KNOWN_CHARGE_BOX_ID).lastPong());
-    }
-
-    @Test
-    public void updateChargeboxActivity_leavesNullTimestampsUntouched() {
-        DateTime ts = DateTime.now().withMillisOfSecond(0);
-        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(ts, ts)));
-
-        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, new ChargeBoxActivity(null, ts.plusMinutes(1))));
-
-        var stored = fetchActivity(KNOWN_CHARGE_BOX_ID);
-        assertSameInstant(ts, stored.value1());
-        assertSameInstant(ts.plusMinutes(1), stored.value2());
+        assertSameInstant(ts, activity.get(KNOWN_CHARGE_BOX_ID));
     }
 
     @Test
@@ -321,11 +300,11 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
             .execute();
     }
 
-    private Record2<DateTime, DateTime> fetchActivity(String chargeBoxId) {
-        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
+    private DateTime fetchLastOcppMessage(String chargeBoxId) {
+        return dslContext.select(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.eq(chargeBoxId))
-            .fetchOne();
+            .fetchOne(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP);
     }
 
     private static void assertSameInstant(DateTime expected, DateTime actual) {

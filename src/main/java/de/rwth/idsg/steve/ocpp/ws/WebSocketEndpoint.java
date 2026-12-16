@@ -108,7 +108,7 @@ public class WebSocketEndpoint extends ConcurrentWebSocketHandler implements Sub
         var chargeBoxId = getChargeBoxId(session);
 
         WebSocketLogger.receivedPong(chargeBoxId, session);
-        chargePointActivityService.pongReceived(chargeBoxId);
+        sessionContextStoreHolder.getOrCreate(getVersion(session)).pongReceived(chargeBoxId, session);
     }
 
     private void handleBinaryMessage(WebSocketSession session) {

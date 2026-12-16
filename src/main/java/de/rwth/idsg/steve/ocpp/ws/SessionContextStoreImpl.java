@@ -210,6 +210,26 @@ public class SessionContextStoreImpl implements SessionContextStore {
     }
 
     @Override
+    public void pongReceived(String chargeBoxId, WebSocketSession session) {
+        Lock l = locks.get(chargeBoxId);
+        l.lock();
+        try {
+            Deque<SessionContext> endpointDeque = lookupTable.get(chargeBoxId);
+            if (endpointDeque == null) {
+                return;
+            }
+            for (SessionContext context : endpointDeque) {
+                if (context.getSession().getId().equals(session.getId())) {
+                    context.pongReceived();
+                    return;
+                }
+            }
+        } finally {
+            l.unlock();
+        }
+    }
+
+    @Override
     public Boolean registerIncomingCallId(String chargeBoxId, String webSocketSessionId, @NotNull String messageId) {
         Lock l = locks.get(chargeBoxId);
         l.lock();

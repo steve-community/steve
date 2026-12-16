@@ -18,13 +18,14 @@
  */
 package de.rwth.idsg.steve.service;
 
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
+import org.joda.time.DateTime;
 
 import java.util.Collection;
 import java.util.Map;
 
 /**
- * Tracks when we last received an OCPP message and a WebSocket pong from each station.
+ * Tracks when we last received an OCPP message from each station. The last WebSocket pong is tracked per session
+ * instead, in {@link de.rwth.idsg.steve.ocpp.ws.data.SessionContext}.
  *
  * @see <a href="https://github.com/steve-community/steve/issues/2164">Issue 2164</a>
  */
@@ -36,10 +37,8 @@ public interface ChargePointActivityService {
      */
     void ocppMessageReceived(String chargeBoxId);
 
-    void pongReceived(String chargeBoxId);
-
     /**
-     * The activity of each of the given stations, with {@link ChargeBoxActivity#NONE} for what is not known.
+     * The time of the last OCPP message of each of the given stations. A station without one is not in the map.
      */
-    Map<String, ChargeBoxActivity> getLatestActivity(Collection<String> chargeBoxIds);
+    Map<String, DateTime> getLatestActivity(Collection<String> chargeBoxIds);
 }

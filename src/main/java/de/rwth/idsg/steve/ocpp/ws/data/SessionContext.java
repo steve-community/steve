@@ -38,4 +38,16 @@ public class SessionContext {
     @Nullable
     private final ScheduledFuture<?> pingSchedule;
     private final DateTime openSince;
+
+    /**
+     * When we last received a WebSocket pong on this session. Kept here and not with the station, because a
+     * station can have more than one session, and a pong says something about one of them only. Null until the
+     * first pong.
+     */
+    @Nullable
+    private volatile DateTime lastPong;
+
+    public void pongReceived() {
+        lastPong = DateTime.now();
+    }
 }

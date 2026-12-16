@@ -19,7 +19,6 @@
 package de.rwth.idsg.steve.repository;
 
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.repository.dto.InsertConnectorStatusParams;
 import de.rwth.idsg.steve.repository.dto.InsertTransactionParams;
 import de.rwth.idsg.steve.repository.dto.UpdateChargeboxParams;
@@ -28,6 +27,7 @@ import jooq.steve.db.tables.records.TransactionRecord;
 import ocpp.cs._2015._10.MeterValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joda.time.DateTime;
 
 import java.util.Collection;
 import java.util.List;
@@ -46,10 +46,10 @@ public interface OcppServerRepository {
     void updateChargeboxDiagnosticsStatus(@NotNull String chargeBoxId, @NotNull String status);
 
     /**
-     * Saves the non-null timestamps, in one batch, without ever moving a stored timestamp backwards.
+     * Saves the time of the last OCPP message of each station, in one batch.
      */
-    void updateChargeboxActivity(Map<String, ChargeBoxActivity> activityByChargeBoxId);
-    Map<String, ChargeBoxActivity> getChargeboxActivity(Collection<String> chargeBoxIds);
+    void updateChargeboxActivity(Map<String, DateTime> lastOcppMessageByChargeBoxId);
+    Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds);
 
     void insertConnectorStatus(InsertConnectorStatusParams params);
 

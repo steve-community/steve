@@ -24,7 +24,6 @@ import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
 import de.rwth.idsg.steve.repository.ReservationRepository;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.repository.dto.InsertConnectorStatusParams;
 import de.rwth.idsg.steve.repository.dto.InsertTransactionParams;
 import de.rwth.idsg.steve.repository.dto.UpdateChargeboxParams;
@@ -135,31 +134,25 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
     }
 
     @Override
-    public void updateChargeboxActivity(Map<String, ChargeBoxActivity> activityByChargeBoxId) {
-        if (CollectionUtils.isEmpty(activityByChargeBoxId)) {
+    public void updateChargeboxActivity(Map<String, DateTime> lastOcppMessageByChargeBoxId) {
+        if (CollectionUtils.isEmpty(lastOcppMessageByChargeBoxId)) {
             return;
         }
 
-        var lastOcpp = CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP;
-        var lastPong = CHARGE_BOX.LAST_WS_PONG_TIMESTAMP;
-
-        // Create binder: One prepared statement for all stations, with only the bind values changing. A null
-        // timestamp keeps the stored one.
+        // Create binder: One prepared statement for all stations, with only the bind values changing.
         //
-        // No guard against moving a timestamp backwards: this is the only writer of both columns, and the saved
+        // No guard against moving the timestamp backwards: this is the only writer of the column, and the saved
         // values only move forward (see ChargePointActivityServiceDefault).
         var batch = ctx.batch(
             ctx.update(CHARGE_BOX)
-               .set(lastOcpp, DSL.coalesce(DSL.val(null, lastOcpp), lastOcpp))
-               .set(lastPong, DSL.coalesce(DSL.val(null, lastPong), lastPong))
+               .set(CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP, (DateTime) null)
                .where(CHARGE_BOX.CHARGE_BOX_ID.eq((String) null))
         );
 
         // Map rows to bind parameters sequentially
-        for (var entry : activityByChargeBoxId.entrySet()) {
+        for (var entry : lastOcppMessageByChargeBoxId.entrySet()) {
             batch.bind(
-                entry.getValue().lastOcppMessage(),
-                entry.getValue().lastPong(),
+                entry.getValue(), // lastOcppMessage
                 entry.getKey() // chargeBoxId
             );
         }
@@ -168,13 +161,11 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
     }
 
     @Override
-    public Map<String, ChargeBoxActivity> getChargeboxActivity(Collection<String> chargeBoxIds) {
-        return ctx.select(CHARGE_BOX.CHARGE_BOX_ID,
-                          CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP,
-                          CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
+    public Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds) {
+        return ctx.select(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP)
                   .from(CHARGE_BOX)
                   .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
-                  .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, r -> new ChargeBoxActivity(r.value2(), r.value3()));
+                  .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_OCPP_MESSAGE_TIMESTAMP);
     }
 
     @Override

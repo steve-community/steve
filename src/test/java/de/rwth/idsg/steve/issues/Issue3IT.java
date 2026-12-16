@@ -20,8 +20,8 @@ package de.rwth.idsg.steve.issues;
 
 import de.rwth.idsg.steve.config.WebSocketConfiguration;
 import de.rwth.idsg.steve.ocpp.OcppVersion;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.service.ChargePointActivityService;
+import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.utils.Helpers;
 import de.rwth.idsg.steve.utils.OcppJsonChargePoint;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +50,7 @@ import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
  * <p>This is the wire-level statement of what the property is for: a station that sends no OCPP message
  * at all still exchanges ping/pong, and only a ping can move its last pong here — nothing else in
  * this test talks to the server after the upgrade. A pong is not an OCPP message, so the time of the last
- * OCPP message must stay untouched. Both are kept in memory, and saved periodically.
+ * OCPP message must stay untouched. The pong is kept in memory, with the session it was received on.
  *
  * @see <a href="https://github.com/steve-community/steve/issues/3">Issue 3</a>
  */
@@ -69,6 +69,9 @@ public class Issue3IT {
 
     @Autowired
     private ChargePointActivityService chargePointActivityService;
+
+    @Autowired
+    private ChargePointService chargePointService;
 
     @Autowired
     private ServerProperties serverProperties;
@@ -91,22 +94,14 @@ public class Issue3IT {
 
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, chargeBoxId, jsonPath()).start();
         try {
-            Assertions.assertEquals(
-                ChargeBoxActivity.NONE,
-                latestActivity(),
-                "precondition: nothing received yet"
-            );
+            Assertions.assertNull(lastPong(), "precondition: no pong received yet");
+            Assertions.assertNull(lastOcppMessage(), "precondition: no OCPP message received yet");
 
             Assertions.assertNotNull(
-                await(() -> latestActivity().lastPong()),
+                await(this::lastPong),
                 "an idle session should have been pinged, and the pong recorded"
             );
-            Assertions.assertNull(
-                latestActivity().lastOcppMessage(),
-                "a pong should not move the last OCPP message"
-            );
-
-            Assertions.assertNotNull(await(this::lastPongInDatabase), "the last pong should have been saved");
+            Assertions.assertNull(lastOcppMessage(), "a pong should not move the last OCPP message");
             Assertions.assertNull(lastOcppMessageInDatabase(), "a pong should not move the last OCPP message");
         } finally {
             chargePoint.close();
@@ -131,18 +126,24 @@ public class Issue3IT {
     }
 
     /**
-     * Unsaved activity in memory, completed with the saved one: a periodic save can remove the in-memory entry at
-     * any moment.
+     * Unsaved in memory, or else saved: a periodic save can remove the in-memory entry at any moment.
      */
-    private ChargeBoxActivity latestActivity() {
+    private DateTime lastOcppMessage() {
         return chargePointActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
     }
 
-    private DateTime lastPongInDatabase() {
-        return dslContext.select(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP)
-            .from(CHARGE_BOX)
-            .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))
-            .fetchOne(CHARGE_BOX.LAST_WS_PONG_TIMESTAMP);
+    /**
+     * Of the only session of the station, as the OCPP-J status page shows it.
+     */
+    private DateTime lastPong() {
+        var sessions = chargePointService.getOcppJsonStatus().stream()
+            .filter(status -> status.getChargeBoxId().equals(chargeBoxId))
+            .toList();
+        if (sessions.isEmpty()) {
+            return null;
+        }
+        Assertions.assertEquals(1, sessions.size(), "the station should have one session only");
+        return sessions.getFirst().getLastPongDT();
     }
 
     private DateTime lastOcppMessageInDatabase() {

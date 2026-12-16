@@ -22,7 +22,6 @@ import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.ocpp.soap.MessageHeaderInterceptor;
 import de.rwth.idsg.steve.repository.ReservationStatus;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.repository.dto.ChargePoint;
 import de.rwth.idsg.steve.repository.dto.ConnectorStatus;
 import de.rwth.idsg.steve.repository.dto.Reservation;
@@ -131,7 +130,7 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertNotNull(boot);
         Assertions.assertNotEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
         var activity = chargePointActivityService.getLatestActivity(List.of(unknownChargeBoxId));
-        Assertions.assertEquals(ChargeBoxActivity.NONE, activity.get(unknownChargeBoxId));
+        Assertions.assertNull(activity.get(unknownChargeBoxId));
     }
 
     /**
@@ -169,8 +168,7 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertTrue(details.getChargeBox().getOcppProtocol().contains("ocpp1.6"));
 
         DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
-            .get(REGISTERED_CHARGE_BOX_ID)
-            .lastOcppMessage();
+            .get(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertFalse(lastOcppMessage.isBefore(before));
     }
 
@@ -186,8 +184,7 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertNotNull(auth);
         Assertions.assertEquals(AuthorizationStatus.ACCEPTED, auth.getIdTagInfo().getStatus());
         DateTime lastOcppMessage = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
-            .get(REGISTERED_CHARGE_BOX_ID)
-            .lastOcppMessage();
+            .get(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertFalse(lastOcppMessage.isBefore(before));
     }
 

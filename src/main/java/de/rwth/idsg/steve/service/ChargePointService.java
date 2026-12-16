@@ -29,7 +29,6 @@ import de.rwth.idsg.steve.ocpp.ws.SessionContextStoreHolder;
 import de.rwth.idsg.steve.ocpp.ws.data.SessionContext;
 import de.rwth.idsg.steve.repository.ChargePointRepository;
 import de.rwth.idsg.steve.repository.GenericRepository;
-import de.rwth.idsg.steve.repository.dto.ChargeBoxActivity;
 import de.rwth.idsg.steve.repository.dto.ChargePoint;
 import de.rwth.idsg.steve.repository.dto.ChargePointRegistration;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
@@ -356,14 +355,14 @@ public class ChargePointService {
             .collect(Collectors.toList());
 
         var primaryKeyLookup = chargePointRepository.getChargeBoxIdPkPair(connectedJsonChargeBoxIds);
-        var activityLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
+        var lastOcppMessageLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
 
         var now = DateTime.now();
         List<OcppJsonStatus> returnList = new ArrayList<>();
 
-        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup, activityLookup);
-        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup, activityLookup);
-        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup, activityLookup);
+        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup, lastOcppMessageLookup);
+        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup, lastOcppMessageLookup);
+        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup, lastOcppMessageLookup);
         return returnList;
     }
 
@@ -426,18 +425,17 @@ public class ChargePointService {
 
     private static void appendList(Map<String, Collection<SessionContext>> map, List<OcppJsonStatus> returnList,
                                    DateTime now, OcppVersion version, Map<String, Integer> primaryKeyLookup,
-                                   Map<String, ChargeBoxActivity> activityLookup) {
+                                   Map<String, DateTime> lastOcppMessageLookup) {
 
         for (var entry : map.entrySet()) {
             var chargeBoxId = entry.getKey();
             var sessionContexts = entry.getValue();
 
-            var activity = activityLookup.getOrDefault(chargeBoxId, ChargeBoxActivity.NONE);
-            DateTime lastOcppMessage = activity.lastOcppMessage();
-            DateTime lastPong = activity.lastPong();
+            DateTime lastOcppMessage = lastOcppMessageLookup.get(chargeBoxId);
 
             for (var ctx : sessionContexts) {
                 DateTime openSince = ctx.getOpenSince();
+                DateTime lastPong = ctx.getLastPong();
                 String sessionId = ctx.getSession().getId();
 
                 Integer chargeBoxPk = primaryKeyLookup.get(chargeBoxId);

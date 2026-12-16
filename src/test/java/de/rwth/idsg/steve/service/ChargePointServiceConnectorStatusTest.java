@@ -54,6 +54,7 @@ public class ChargePointServiceConnectorStatusTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private SessionContextStoreHolder sessionContextStoreHolder;
     @Mock private SessionContextStore sessionContextStore;
+    @Mock private ChargePointActivityService chargePointActivityService;
 
     private ChargePointService service;
 
@@ -64,7 +65,7 @@ public class ChargePointServiceConnectorStatusTest {
     @BeforeEach
     public void setup() {
         service = new ChargePointService(applicationEventPublisher, chargePointRepository, genericRepository,
-            steveProperties, passwordEncoder, sessionContextStoreHolder);
+            steveProperties, passwordEncoder, chargePointActivityService, sessionContextStoreHolder);
         when(chargePointRepository.getChargePointConnectorStatus(any())).thenReturn(List.of(cs0, cs1));
         when(sessionContextStoreHolder.getOrCreate(any())).thenReturn(sessionContextStore);
         when(sessionContextStore.getChargeBoxIdList()).thenReturn(List.of());

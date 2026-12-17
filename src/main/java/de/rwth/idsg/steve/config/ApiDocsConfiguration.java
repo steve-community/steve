@@ -18,8 +18,6 @@
  */
 package de.rwth.idsg.steve.config;
 
-import com.fasterxml.jackson.databind.AnnotationIntrospector;
-import com.fasterxml.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationIntrospector;
 import de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -36,6 +34,7 @@ import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
+import tools.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationModule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,12 +78,14 @@ public class ApiDocsConfiguration {
      * Some OCPP operations' API payloads (e.g. {@link de.rwth.idsg.steve.web.dto.ocpp.ResetParams} are directly
      * referencing OCPP enums (e.g. {@link ocpp.cp._2015._10.ResetType} that come with XML annotations. In order
      * for Swagger/OpenAPI properly derive the correct enum values, we need to add XML binding introspector.
+     *
+     * Jackson 3 mappers are immutable. Therefore, we register the module with springdoc/swagger-core, which then
+     * (re)builds all their mappers with it. SECONDARY priority keeps Jackson's own annotations as the primary source.
      */
-    public ApiDocsConfiguration(ObjectMapperProvider objectMapperProvider) {
-        var mapper = objectMapperProvider.jsonMapper();
-        var existing = mapper.getSerializationConfig().getAnnotationIntrospector();
-        var xmlBindAnnotationIntrospector = new JakartaXmlBindAnnotationIntrospector(mapper.getTypeFactory());
-        mapper.setAnnotationIntrospector(AnnotationIntrospector.pair(existing, xmlBindAnnotationIntrospector));
+    public ApiDocsConfiguration() {
+        ObjectMapperProvider.registerModules(
+            new JakartaXmlBindAnnotationModule().setPriority(JakartaXmlBindAnnotationModule.Priority.SECONDARY)
+        );
     }
 
     @Bean

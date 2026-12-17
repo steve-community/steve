@@ -42,12 +42,15 @@ import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.Record1;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.CollectionUtils;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.locks.Lock;
 import java.util.stream.Collectors;
 
@@ -92,7 +95,6 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
            .set(CHARGE_BOX.IMSI, p.getImsi())
            .set(CHARGE_BOX.METER_TYPE, p.getMeterType())
            .set(CHARGE_BOX.METER_SERIAL_NUMBER, p.getMeterSerial())
-           .set(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP, p.getHeartbeatTimestamp())
            .where(CHARGE_BOX.CHARGE_BOX_ID.equal(p.getChargeBoxId()))
            .execute();
     }
@@ -132,11 +134,39 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
     }
 
     @Override
-    public void updateChargeboxHeartbeat(@NotNull String chargeBoxIdentity, @NotNull DateTime ts) {
-        ctx.update(CHARGE_BOX)
-           .set(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP, ts)
-           .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxIdentity))
-           .execute();
+    public void updateChargeboxActivity(Map<String, DateTime> lastHeartbeatByChargeBoxId) {
+        if (CollectionUtils.isEmpty(lastHeartbeatByChargeBoxId)) {
+            return;
+        }
+
+        // Create binder: One prepared statement for all stations, with only the bind values changing.
+        //
+        // No guard against moving the timestamp backwards: this is the only writer of the column, and the saved
+        // values only move forward (see ChargePointActivityServiceDefault).
+        var batch = ctx.batch(
+            ctx.update(CHARGE_BOX)
+               .set(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP, (DateTime) null)
+               .where(CHARGE_BOX.CHARGE_BOX_ID.eq((String) null))
+        );
+
+        // Map rows to bind parameters sequentially
+        for (var entry : lastHeartbeatByChargeBoxId.entrySet()) {
+            batch.bind(
+                entry.getValue(), // lastHeartbeat
+                entry.getKey() // chargeBoxId
+            );
+        }
+
+        batch.execute();
+    }
+
+    @Override
+    public Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds) {
+        return ctx.select(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
+                  .from(CHARGE_BOX)
+                  .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
+                  .and(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP.isNotNull())
+                  .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
     }
 
     @Override

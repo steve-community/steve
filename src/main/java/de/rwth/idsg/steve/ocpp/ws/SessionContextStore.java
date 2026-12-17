@@ -47,6 +47,11 @@ public interface SessionContextStore {
 
     @Nullable WebSocketSession getSession(String chargeBoxId, String webSocketSessionId);
 
+    /**
+     * Records the pong on the context of this session, if it is still stored.
+     */
+    void pongReceived(String chargeBoxId, WebSocketSession session);
+
     Boolean registerIncomingCallId(String chargeBoxId, String webSocketSessionId, @NotNull String messageId);
 
     boolean closeSession(String chargeBoxId, String sessionId);

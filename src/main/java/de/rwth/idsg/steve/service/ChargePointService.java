@@ -87,6 +87,7 @@ public class ChargePointService {
     private final GenericRepository genericRepository;
     private final SteveProperties steveProperties;
     private final PasswordEncoder passwordEncoder;
+    private final ChargePointActivityService chargePointActivityService;
 
     // SOAP-based charge points are stored in DB with an endpoint address.
     // But, for WebSocket-based charge points, the active sessions are stored in memory.
@@ -355,13 +356,14 @@ public class ChargePointService {
             .collect(Collectors.toList());
 
         var primaryKeyLookup = chargePointRepository.getChargeBoxIdPkPair(connectedJsonChargeBoxIds);
+        var lastHeartbeatLookup = chargePointActivityService.getLatestActivity(connectedJsonChargeBoxIds);
 
         var now = DateTime.now();
         List<OcppJsonStatus> returnList = new ArrayList<>();
 
-        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup);
-        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup);
-        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup);
+        appendList(ocpp12Map, returnList, now, OcppVersion.V_12, primaryKeyLookup, lastHeartbeatLookup);
+        appendList(ocpp15Map, returnList, now, OcppVersion.V_15, primaryKeyLookup, lastHeartbeatLookup);
+        appendList(ocpp16Map, returnList, now, OcppVersion.V_16, primaryKeyLookup, lastHeartbeatLookup);
         return returnList;
     }
 
@@ -423,14 +425,18 @@ public class ChargePointService {
     }
 
     private static void appendList(Map<String, Collection<SessionContext>> map, List<OcppJsonStatus> returnList,
-                                   DateTime now, OcppVersion version, Map<String, Integer> primaryKeyLookup) {
+                                   DateTime now, OcppVersion version, Map<String, Integer> primaryKeyLookup,
+                                   Map<String, DateTime> lastHeartbeatLookup) {
 
         for (var entry : map.entrySet()) {
             var chargeBoxId = entry.getKey();
             var sessionContexts = entry.getValue();
 
+            DateTime lastHeartbeat = lastHeartbeatLookup.get(chargeBoxId);
+
             for (var ctx : sessionContexts) {
                 DateTime openSince = ctx.getOpenSince();
+                DateTime lastPong = ctx.getLastPong();
                 String sessionId = ctx.getSession().getId();
 
                 Integer chargeBoxPk = primaryKeyLookup.get(chargeBoxId);
@@ -445,6 +451,10 @@ public class ChargePointService {
                     .connectedSinceDT(openSince)
                     .connectedSince(DateTimeUtils.humanize(openSince))
                     .connectionDuration(DateTimeUtils.timeElapsed(openSince, now))
+                    .lastHeartbeatDT(lastHeartbeat)
+                    .lastHeartbeat(DateTimeUtils.humanize(lastHeartbeat))
+                    .lastPongDT(lastPong)
+                    .lastPong(DateTimeUtils.humanize(lastPong))
                     .version(version)
                     .build();
 

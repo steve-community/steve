@@ -20,6 +20,8 @@ package de.rwth.idsg.steve.issues;
 
 import de.rwth.idsg.steve.config.WebSocketConfiguration;
 import de.rwth.idsg.steve.ocpp.OcppVersion;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
+import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.utils.Helpers;
 import de.rwth.idsg.steve.utils.OcppJsonChargePoint;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +37,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
 
@@ -44,8 +48,10 @@ import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
  * the idle timeout of most managed reverse proxies. It is now {@code steve.ocpp.ws-ping-interval}.
  *
  * <p>This is the wire-level statement of what the property is for: a station that sends no OCPP message
- * at all still exchanges ping/pong, and only a ping can move its last heartbeat here — nothing else in
- * this test talks to the server after the upgrade.
+ * at all still exchanges ping/pong, and only a ping can move its last pong here — nothing else in
+ * this test talks to the server after the upgrade. A pong is not an OCPP message, so the last heartbeat (the
+ * time of the last OCPP message) must stay untouched. The pong is kept in memory, with the session it was
+ * received on.
  *
  * @see <a href="https://github.com/steve-community/steve/issues/3">Issue 3</a>
  */
@@ -53,7 +59,7 @@ import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
 @ActiveProfiles(profiles = "test")
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
-    properties = "steve.ocpp.ws-ping-interval=1s"
+    properties = {"steve.ocpp.ws-ping-interval=1s", "steve.ocpp.activity-save-interval=1s"}
 )
 public class Issue3IT {
 
@@ -61,6 +67,12 @@ public class Issue3IT {
 
     @Autowired
     private DSLContext dslContext;
+
+    @Autowired
+    private ChargePointActivityService chargePointActivityService;
+
+    @Autowired
+    private ChargePointService chargePointService;
 
     @Autowired
     private ServerProperties serverProperties;
@@ -83,37 +95,59 @@ public class Issue3IT {
 
         OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, chargeBoxId, jsonPath()).start();
         try {
-            Assertions.assertNull(lastHeartbeat(chargeBoxId), "precondition: the station never reported yet");
-
-            DateTime heartbeat = awaitHeartbeat(chargeBoxId);
+            Assertions.assertNull(lastPong(), "precondition: no pong received yet");
+            Assertions.assertNull(lastHeartbeat(), "precondition: no OCPP message received yet");
 
             Assertions.assertNotNull(
-                heartbeat,
-                "an idle session should have been pinged, and the pong should have moved the heartbeat"
+                await(this::lastPong),
+                "an idle session should have been pinged, and the pong recorded"
             );
+            Assertions.assertNull(lastHeartbeat(), "a pong should not move the last heartbeat");
+            Assertions.assertNull(lastHeartbeatInDatabase(), "a pong should not move the last heartbeat");
         } finally {
             chargePoint.close();
         }
     }
 
     /**
-     * The pong is handled asynchronously, so we poll instead of sleeping for a fixed multiple of the
-     * interval.
+     * The pong and the periodic save are handled asynchronously, so we poll instead of sleeping for a fixed
+     * multiple of the interval.
      */
-    private DateTime awaitHeartbeat(String chargeBoxId) throws InterruptedException {
+    private DateTime await(Supplier<DateTime> timestamp) throws InterruptedException {
         long deadline = System.currentTimeMillis() + TIMEOUT_IN_MILLIS;
 
         while (System.currentTimeMillis() < deadline) {
-            DateTime heartbeat = lastHeartbeat(chargeBoxId);
-            if (heartbeat != null) {
-                return heartbeat;
+            DateTime value = timestamp.get();
+            if (value != null) {
+                return value;
             }
             Thread.sleep(250);
         }
         return null;
     }
 
-    private DateTime lastHeartbeat(String chargeBoxId) {
+    /**
+     * Unsaved in memory, or else saved: a periodic save can remove the in-memory entry at any moment.
+     */
+    private DateTime lastHeartbeat() {
+        return chargePointActivityService.getLatestActivity(List.of(chargeBoxId)).get(chargeBoxId);
+    }
+
+    /**
+     * Of the only session of the station, as the OCPP-J status page shows it.
+     */
+    private DateTime lastPong() {
+        var sessions = chargePointService.getOcppJsonStatus().stream()
+            .filter(status -> status.getChargeBoxId().equals(chargeBoxId))
+            .toList();
+        if (sessions.isEmpty()) {
+            return null;
+        }
+        Assertions.assertEquals(1, sessions.size(), "the station should have one session only");
+        return sessions.getFirst().getLastPongDT();
+    }
+
+    private DateTime lastHeartbeatInDatabase() {
         return dslContext.select(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
             .from(CHARGE_BOX)
             .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))

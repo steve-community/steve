@@ -29,7 +29,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -42,7 +44,18 @@ public interface OcppServerRepository {
     void updateEndpointAddress(@NotNull String chargeBoxId, @NotNull String endpointAddress);
     void updateChargeboxFirmwareStatus(@NotNull String chargeBoxId, @NotNull String firmwareStatus);
     void updateChargeboxDiagnosticsStatus(@NotNull String chargeBoxId, @NotNull String status);
-    void updateChargeboxHeartbeat(@NotNull String chargeBoxId, @NotNull DateTime ts);
+
+    /**
+     * Saves the time of the last OCPP message of each station, in one batch.
+     * See {@link de.rwth.idsg.steve.service.ChargePointActivityService}
+     */
+    void updateChargeboxActivity(Map<String, DateTime> lastHeartbeatByChargeBoxId);
+
+    /**
+     * The saved last heartbeat of each of the given stations. A station that is unknown or has none is not in
+     * the map, so the map has no null values.
+     */
+    Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds);
 
     void insertConnectorStatus(InsertConnectorStatusParams params);
 

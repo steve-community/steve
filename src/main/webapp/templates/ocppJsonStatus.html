@@ -27,7 +27,10 @@
 Connection Status for JSON Charge Points
         <a class="tooltip" href="#"><img th:src="@{/static/images/info.png}" style="vertical-align:middle">
             <span>There can be multiple entries for a charge point.
-                This indicates that charge point has opened more than one actual connection.</span>
+                This indicates that charge point has opened more than one actual connection.
+                <br/><br/>Last Heartbeat is the time of the last OCPP message of any kind from the charge point.
+                It is the same for all connections of a charge point.
+                <br/><br/>Last Pong is the last WebSocket pong received on this connection.</span>
         </a>
 </span></section>
     <table class="res action">
@@ -37,6 +40,8 @@ Connection Status for JSON Charge Points
                 <th data-sort="string">OCPP Version</th>
                 <th data-sort="date">Connected Since</th>
                 <th data-sort="date">Connection Duration</th>
+                <th data-sort="date">Last Heartbeat</th>
+                <th data-sort="date">Last Pong</th>
                 <th></th>
             </tr>
         </thead>
@@ -49,6 +54,8 @@ Connection Status for JSON Charge Points
                 <td th:text="${s.version?.value}"></td>
                 <td th:data-sort-value="${s.connectedSinceDT?.millis}" th:text="${s.connectedSince}"></td>
                 <td th:data-sort-value="${s.connectedSinceDT?.millis}" th:text="${s.connectionDuration}"></td>
+                <td th:data-sort-value="${s.lastHeartbeatDT?.millis}" th:text="${s.lastHeartbeat}"></td>
+                <td th:data-sort-value="${s.lastPongDT?.millis}" th:text="${s.lastPong}"></td>
                 <td>
                     <form th:action="@{/manager/home/ocppJsonStatus/disconnect}" method="post">
                         <input type="hidden" name="version" th:value="${s.version}"/>

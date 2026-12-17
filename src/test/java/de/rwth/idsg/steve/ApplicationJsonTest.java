@@ -19,6 +19,8 @@
 package de.rwth.idsg.steve;
 
 import de.rwth.idsg.steve.ocpp.OcppVersion;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
+import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.utils.OcppJsonChargePoint;
 import de.rwth.idsg.steve.utils.__DatabasePreparer__;
 import lombok.extern.slf4j.Slf4j;
@@ -66,6 +68,12 @@ public class ApplicationJsonTest {
 
     @Autowired
     private DSLContext dslContext;
+
+    @Autowired
+    private ChargePointService chargePointService;
+
+    @Autowired
+    private ChargePointActivityService chargePointActivityService;
 
     private __DatabasePreparer__ databasePreparer;
 
@@ -177,6 +185,36 @@ public class ApplicationJsonTest {
         Assertions.assertEquals(HttpStatus.NOT_FOUND.value(), actualCause.getResponseStatusCode());
     }
 
+    @Test
+    public void testOcppMessageUpdatesLastHeartbeat() {
+        DateTime before = DateTime.now();
+
+        OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
+        chargePoint.send(new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG), AuthorizeResponse.class);
+
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+            .get(REGISTERED_CHARGE_BOX_ID);
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
+
+        chargePoint.close();
+    }
+
+    @Test
+    public void testOcppJsonStatusShowsLastHeartbeat() {
+        DateTime before = DateTime.now();
+
+        OcppJsonChargePoint chargePoint = new OcppJsonChargePoint(OcppVersion.V_16, REGISTERED_CHARGE_BOX_ID, PATH).start();
+        chargePoint.send(new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG), AuthorizeResponse.class);
+
+        var status = chargePointService.getOcppJsonStatus().stream()
+            .filter(it -> REGISTERED_CHARGE_BOX_ID.equals(it.getChargeBoxId()))
+            .findFirst()
+            .orElseThrow();
+        Assertions.assertFalse(status.getLastHeartbeatDT().isBefore(before));
+
+        chargePoint.close();
+    }
+
     /**
      * https://github.com/steve-community/steve/issues/1109
      */
@@ -237,5 +275,4 @@ public class ApplicationJsonTest {
 
         chargePoint.close();
     }
-
 }

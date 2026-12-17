@@ -27,6 +27,7 @@ import de.rwth.idsg.steve.repository.dto.ConnectorStatus;
 import de.rwth.idsg.steve.repository.dto.Reservation;
 import de.rwth.idsg.steve.repository.dto.Transaction;
 import de.rwth.idsg.steve.service.CentralSystemService16_Service;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.service.dto.UnidentifiedIncomingObject;
 import de.rwth.idsg.steve.utils.__DatabasePreparer__;
@@ -106,6 +107,9 @@ public class OperationalSoapOCPP16Test {
     @Autowired
     private DSLContext dslContext;
 
+    @Autowired
+    private ChargePointActivityService chargePointActivityService;
+
     private __DatabasePreparer__ databasePreparer;
     private String path;
 
@@ -127,15 +131,18 @@ public class OperationalSoapOCPP16Test {
         Assertions.assertFalse(steveProperties.getOcpp().isAutoRegisterUnknownStations());
 
         CentralSystemService client = getForOcpp16(path);
+        String unknownChargeBoxId = getRandomString();
 
         BootNotificationResponse boot = client.bootNotification(
                 new BootNotificationRequest()
                         .withChargePointVendor(getRandomString())
                         .withChargePointModel(getRandomString()),
-                getRandomString());
+                unknownChargeBoxId);
 
         Assertions.assertNotNull(boot);
         Assertions.assertNotEquals(RegistrationStatus.ACCEPTED, boot.getStatus());
+        var activity = chargePointActivityService.getLatestActivity(List.of(unknownChargeBoxId));
+        Assertions.assertNull(activity.get(unknownChargeBoxId));
     }
 
     /**
@@ -304,16 +311,22 @@ public class OperationalSoapOCPP16Test {
     @Test
     public void testRegisteredCP() {
         CentralSystemService client = getForOcpp16(path);
+        DateTime before = DateTime.now();
 
         initStationWithBootNotification(client);
 
         ChargePoint.Details details = databasePreparer.getCBDetails(REGISTERED_CHARGE_BOX_ID);
         Assertions.assertTrue(details.getChargeBox().getOcppProtocol().contains("ocpp1.6"));
+
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+            .get(REGISTERED_CHARGE_BOX_ID);
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
     }
 
     @Test
     public void testRegisteredIdTag() {
         CentralSystemService client = getForOcpp16(path);
+        DateTime before = DateTime.now();
 
         AuthorizeResponse auth = client.authorize(
                 new AuthorizeRequest().withIdTag(REGISTERED_OCPP_TAG),
@@ -321,6 +334,9 @@ public class OperationalSoapOCPP16Test {
 
         Assertions.assertNotNull(auth);
         Assertions.assertEquals(AuthorizationStatus.ACCEPTED, auth.getIdTagInfo().getStatus());
+        DateTime lastHeartbeat = chargePointActivityService.getLatestActivity(List.of(REGISTERED_CHARGE_BOX_ID))
+            .get(REGISTERED_CHARGE_BOX_ID);
+        Assertions.assertFalse(lastHeartbeat.isBefore(before));
     }
 
     @Test

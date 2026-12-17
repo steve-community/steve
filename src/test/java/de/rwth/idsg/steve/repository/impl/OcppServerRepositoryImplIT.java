@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Map;
 
 import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
 import static jooq.steve.db.tables.ConnectorStatus.CONNECTOR_STATUS;
@@ -113,14 +114,41 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
-    public void updateChargeboxHeartbeat() {
-        DateTime ts = DateTime.now();
-        assertNoDatabaseException(() -> repository.updateChargeboxHeartbeat(KNOWN_CHARGE_BOX_ID, ts));
-        DateTime stored = dslContext.select(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
-            .from(CHARGE_BOX)
-            .where(CHARGE_BOX.CHARGE_BOX_ID.eq(KNOWN_CHARGE_BOX_ID))
-            .fetchOne(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
-        Assertions.assertNotNull(stored);
+    public void updateChargeboxActivity() {
+        DateTime heartbeat = DateTime.now().withMillisOfSecond(123);
+        assertNoDatabaseException(() -> repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, heartbeat)));
+
+        assertSameInstant(heartbeat, fetchLastHeartbeat(KNOWN_CHARGE_BOX_ID));
+    }
+
+    @Test
+    public void updateChargeboxActivity_updatesOnlyTheGivenStations() {
+        String otherChargeBoxId = KNOWN_CHARGE_BOX_ID + "_other";
+        String untouchedChargeBoxId = KNOWN_CHARGE_BOX_ID + "_untouched";
+        for (String id : List.of(otherChargeBoxId, untouchedChargeBoxId)) {
+            dslContext.insertInto(CHARGE_BOX).set(CHARGE_BOX.CHARGE_BOX_ID, id).execute();
+        }
+        DateTime ts = DateTime.now().withMillisOfSecond(0);
+
+        repository.updateChargeboxActivity(Map.of(
+            KNOWN_CHARGE_BOX_ID, ts,
+            otherChargeBoxId, ts.plusMinutes(1)
+        ));
+
+        assertSameInstant(ts, fetchLastHeartbeat(KNOWN_CHARGE_BOX_ID));
+        assertSameInstant(ts.plusMinutes(1), fetchLastHeartbeat(otherChargeBoxId));
+        Assertions.assertNull(fetchLastHeartbeat(untouchedChargeBoxId));
+    }
+
+    @Test
+    public void getChargeboxActivity() {
+        DateTime ts = DateTime.now().withMillisOfSecond(0);
+        repository.updateChargeboxActivity(Map.of(KNOWN_CHARGE_BOX_ID, ts));
+
+        var activity = repository.getChargeboxActivity(List.of(KNOWN_CHARGE_BOX_ID, "unknown"));
+
+        Assertions.assertEquals(1, activity.size());
+        assertSameInstant(ts, activity.get(KNOWN_CHARGE_BOX_ID));
     }
 
     @Test
@@ -272,11 +300,22 @@ public class OcppServerRepositoryImplIT extends AbstractRepositoryITBase {
             .execute();
     }
 
+    private DateTime fetchLastHeartbeat(String chargeBoxId) {
+        return dslContext.select(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
+            .from(CHARGE_BOX)
+            .where(CHARGE_BOX.CHARGE_BOX_ID.eq(chargeBoxId))
+            .fetchOne(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
+    }
+
+    private static void assertSameInstant(DateTime expected, DateTime actual) {
+        Assertions.assertNotNull(actual);
+        Assertions.assertEquals(expected.getMillis(), actual.getMillis());
+    }
+
     private static UpdateChargeboxParams updateChargeboxParams() {
         return UpdateChargeboxParams.builder()
             .chargeBoxId(KNOWN_CHARGE_BOX_ID)
             .ocppProtocol(OcppProtocol.V_16_JSON)
-            .heartbeatTimestamp(DateTime.now())
             .vendor("vendor")
             .model("model")
             .build();

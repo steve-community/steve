@@ -24,6 +24,7 @@ import de.rwth.idsg.steve.ocpp.OcppVersion;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
 import de.rwth.idsg.steve.repository.dto.ChargePointRegistration;
 import de.rwth.idsg.steve.service.CentralSystemService16_Service;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.web.validation.ChargeBoxIdValidator;
 import ocpp.cs._2015._10.RegistrationStatus;
@@ -74,6 +75,7 @@ public class SoapRequestValidationTest {
         var config = new OcppConfiguration(bus, new MessageHeaderInterceptor(
             Mockito.mock(OcppServerRepository.class),
             chargePointService,
+            Mockito.mock(ChargePointActivityService.class),
             new ChargeBoxIdValidator(),
             Mockito.mock(TaskExecutor.class)
         ));

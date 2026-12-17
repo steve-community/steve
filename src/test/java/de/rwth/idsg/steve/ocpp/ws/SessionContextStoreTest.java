@@ -19,11 +19,13 @@
 package de.rwth.idsg.steve.ocpp.ws;
 
 import de.rwth.idsg.steve.ocpp.ws.custom.WsSessionSelectStrategyEnum;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.support.NoOpTaskScheduler;
+import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.adapter.jetty.JettyWebSocketSession;
 
 import java.time.Duration;
@@ -215,6 +217,51 @@ public class SessionContextStoreTest {
             new NoOpTaskScheduler(),
             new FutureResponseContextStoreImpl()
         ));
+    }
+
+    @Test
+    public void testPongIsRecordedOnItsOwnSessionOnly() {
+        var store = new SessionContextStoreImpl(
+            WsSessionSelectStrategyEnum.ALWAYS_LAST,
+            PING_INTERVAL,
+            new NoOpTaskScheduler(),
+            new FutureResponseContextStoreImpl()
+        );
+        var pongedSession = getMockSession();
+        var otherSession = getMockSession();
+        store.add("foo", pongedSession);
+        store.add("foo", otherSession);
+
+        store.pongReceived("foo", pongedSession);
+
+        Assertions.assertNotNull(lastPong(store, "foo", pongedSession));
+        Assertions.assertNull(lastPong(store, "foo", otherSession));
+    }
+
+    @Test
+    public void testPongOfUnknownSessionIsIgnored() {
+        var store = new SessionContextStoreImpl(
+            WsSessionSelectStrategyEnum.ALWAYS_LAST,
+            PING_INTERVAL,
+            new NoOpTaskScheduler(),
+            new FutureResponseContextStoreImpl()
+        );
+        var session = getMockSession();
+        store.add("foo", session);
+
+        store.pongReceived("foo", getMockSession());
+        store.pongReceived("bar", session);
+
+        Assertions.assertNull(lastPong(store, "foo", session));
+        Assertions.assertNull(store.getReadOnlyMap().get("bar"));
+    }
+
+    private static DateTime lastPong(SessionContextStore store, String chargeBoxId, WebSocketSession session) {
+        return store.getReadOnlyMap().get(chargeBoxId).stream()
+            .filter(context -> context.getSession().getId().equals(session.getId()))
+            .findFirst()
+            .orElseThrow()
+            .getLastPong();
     }
 
     private static JettyWebSocketSession getMockSession() {

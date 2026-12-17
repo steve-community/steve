@@ -22,6 +22,7 @@ import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.OcppServerRepository;
 import de.rwth.idsg.steve.repository.dto.ChargePointRegistration;
 import de.rwth.idsg.steve.repository.impl.ChargePointRepositoryImpl;
+import de.rwth.idsg.steve.service.ChargePointActivityService;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.web.validation.ChargeBoxIdValidator;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,8 @@ import static org.apache.cxf.ws.addressing.JAXWSAConstants.ADDRESSING_PROPERTIES
  * to send commands to the charging station, since the DB call to list the charge points will filter it out. See
  * {@link ChargePointRepositoryImpl#getChargePointSelect(OcppProtocol, java.util.List, java.util.List)}.
  *
+ * 3. Remembers when the station last sent an OCPP message, see {@link ChargePointActivityService}.
+ *
  * @author Sevket Goekay <sevketgokay@gmail.com>
  * @since 15.06.2015
  */
@@ -64,6 +67,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     private final OcppServerRepository ocppServerRepository;
     private final ChargePointService chargePointService;
+    private final ChargePointActivityService chargePointActivityService;
     private final ChargeBoxIdValidator chargeBoxIdValidator;
     private final TaskExecutor taskExecutor;
 
@@ -72,11 +76,13 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     public MessageHeaderInterceptor(OcppServerRepository ocppServerRepository,
                                     ChargePointService chargePointService,
+                                    ChargePointActivityService chargePointActivityService,
                                     ChargeBoxIdValidator chargeBoxIdValidator,
                                     TaskExecutor taskExecutor) {
         super(Phase.PRE_INVOKE);
         this.ocppServerRepository = ocppServerRepository;
         this.chargePointService = chargePointService;
+        this.chargePointActivityService = chargePointActivityService;
         this.chargeBoxIdValidator = chargeBoxIdValidator;
         this.taskExecutor = taskExecutor;
     }
@@ -120,6 +126,16 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
                 log.error("Exception occurred", e);
             }
         });
+
+        // -------------------------------------------------------------------------
+        // 3. update last heartbeat, i.e. the time of the last OCPP message of any kind
+        // -------------------------------------------------------------------------
+
+        // Only for stations in the database, otherwise any caller could fill the memory with made-up ids. This
+        // includes a BootNotification of a station that is not accepted, which still passes the check above.
+        if (status.isPresent()) {
+            chargePointActivityService.ocppMessageReceived(chargeBoxId);
+        }
     }
 
     private String getChargeBoxId(Message message) {

@@ -31,6 +31,8 @@ import org.springframework.scheduling.TaskScheduler;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
@@ -147,10 +149,8 @@ public class ChargePointActivityServiceDefaultTest {
 
     @Test
     public void latestActivityTakesFromTheDatabaseWhatIsNotInMemory() {
-        when(repository.getChargeboxActivity(List.of("cb1", "cb2", "cb3", "cb4"))).thenReturn(Map.of(
-            "cb1", FIRST,
-            "cb2", FIRST
-        ));
+        // like the real repository: cb4 has no last heartbeat in the database, so it is not in the map
+        when(repository.getChargeboxActivity(List.of("cb2", "cb4"))).thenReturn(Map.of("cb2", FIRST));
         DateTimeUtils.setCurrentMillisFixed(SECOND.getMillis());
         service.ocppMessageReceived("cb1");
         service.ocppMessageReceived("cb3");
@@ -158,6 +158,40 @@ public class ChargePointActivityServiceDefaultTest {
         var latest = service.getLatestActivity(List.of("cb1", "cb2", "cb3", "cb4"));
 
         Assertions.assertEquals(Map.of("cb1", SECOND, "cb2", FIRST, "cb3", SECOND), latest);
+    }
+
+    @Test
+    public void latestActivityDoesNotQueryTheDatabaseWhenAllIsInMemory() {
+        service.ocppMessageReceived("cb1");
+        service.ocppMessageReceived("cb2");
+
+        var latest = service.getLatestActivity(List.of("cb1", "cb2"));
+
+        Assertions.assertEquals(Map.of("cb1", FIRST, "cb2", FIRST), latest);
+        verify(repository, never()).getChargeboxActivity(any());
+    }
+
+    @Test
+    public void latestActivityIsNotStaleWhenASaveLandsDuringTheDatabaseRead() {
+        // A fake database, which a periodic save updates right after the read, before the read returns
+        var database = new HashMap<String, DateTime>(Map.of("cb1", FIRST));
+        doAnswer(invocation -> {
+            database.putAll(invocation.getArgument(0));
+            return null;
+        }).when(repository).updateChargeboxActivity(any());
+        when(repository.getChargeboxActivity(any())).thenAnswer(invocation -> {
+            Collection<String> chargeBoxIds = invocation.getArgument(0);
+            var read = new HashMap<String, DateTime>();
+            chargeBoxIds.stream().filter(database::containsKey).forEach(id -> read.put(id, database.get(id)));
+            service.saveAll();
+            return read;
+        });
+        DateTimeUtils.setCurrentMillisFixed(SECOND.getMillis());
+        service.ocppMessageReceived("cb1");
+
+        var latest = service.getLatestActivity(List.of("cb1", "cb2"));
+
+        Assertions.assertEquals(Map.of("cb1", SECOND), latest);
     }
 
     @Test

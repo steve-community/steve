@@ -29,8 +29,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -86,22 +88,28 @@ public class ChargePointActivityServiceDefault implements ChargePointActivitySer
     }
 
     /**
-     * The unsaved timestamps in memory, or else the saved ones. An entry is removed from memory only after it is
-     * saved, so a timestamp is always in one or the other.
+     * The unsaved timestamps in memory, or else the saved ones. The database is queried only for the stations
+     * that are not in memory.
+     *
+     * <p>Memory is read first, on purpose. An entry is removed from memory only after it is saved, so a station
+     * that is not in memory has its latest timestamp in the database already. Reading the database first could
+     * miss a periodic save that lands between the two reads, and return the value from before that save.
      */
     @Override
     public Map<String, DateTime> getLatestActivity(Collection<String> chargeBoxIds) {
-        if (chargeBoxIds.isEmpty()) {
-            return Map.of();
+        Map<String, DateTime> latest = new HashMap<>();
+        List<String> notInMemory = new ArrayList<>();
+        for (var chargeBoxId : chargeBoxIds) {
+            var unsaved = unsavedActivity.get(chargeBoxId);
+            if (unsaved == null) {
+                notInMemory.add(chargeBoxId);
+            } else {
+                latest.put(chargeBoxId, unsaved);
+            }
         }
 
-        var saved = ocppServerRepository.getChargeboxActivity(chargeBoxIds);
-        Map<String, DateTime> latest = new HashMap<>();
-        for (var chargeBoxId : chargeBoxIds) {
-            var timestamp = unsavedActivity.getOrDefault(chargeBoxId, saved.get(chargeBoxId));
-            if (timestamp != null) {
-                latest.put(chargeBoxId, timestamp);
-            }
+        if (!notInMemory.isEmpty()) {
+            latest.putAll(ocppServerRepository.getChargeboxActivity(notInMemory));
         }
         return latest;
     }

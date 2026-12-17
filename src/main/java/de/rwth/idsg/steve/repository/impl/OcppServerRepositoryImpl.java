@@ -165,6 +165,7 @@ public class OcppServerRepositoryImpl implements OcppServerRepository {
         return ctx.select(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP)
                   .from(CHARGE_BOX)
                   .where(CHARGE_BOX.CHARGE_BOX_ID.in(chargeBoxIds))
+                  .and(CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP.isNotNull())
                   .fetchMap(CHARGE_BOX.CHARGE_BOX_ID, CHARGE_BOX.LAST_HEARTBEAT_TIMESTAMP);
     }
 

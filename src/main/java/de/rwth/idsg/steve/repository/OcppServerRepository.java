@@ -50,6 +50,11 @@ public interface OcppServerRepository {
      * See {@link de.rwth.idsg.steve.service.ChargePointActivityService}
      */
     void updateChargeboxActivity(Map<String, DateTime> lastHeartbeatByChargeBoxId);
+
+    /**
+     * The saved last heartbeat of each of the given stations. A station that is unknown or has none is not in
+     * the map, so the map has no null values.
+     */
     Map<String, DateTime> getChargeboxActivity(Collection<String> chargeBoxIds);
 
     void insertConnectorStatus(InsertConnectorStatusParams params);

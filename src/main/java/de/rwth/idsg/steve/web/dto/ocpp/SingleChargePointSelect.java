@@ -18,15 +18,14 @@
  */
 package de.rwth.idsg.steve.web.dto.ocpp;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
+import de.rwth.idsg.steve.web.validation.ChargeBoxId;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.util.CollectionUtils;
 
-import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,13 +42,8 @@ import java.util.List;
 public class SingleChargePointSelect implements ChargePointSelection {
 
     /**
-     * Only for the Web pages
-     */
-    @Schema(hidden = true)
-    private List<ChargePointSelect> chargePointSelectList = Collections.emptyList();
-
-    /**
-     * Only for the APIs
+     * The stations selected by the user, both in the web pages and in the APIs. Everything else about them (protocol,
+     * endpoint address) is looked up by SteVe before the operation starts.
      */
     @ArraySchema(
         // Schema for the ARRAY itself
@@ -63,25 +57,15 @@ public class SingleChargePointSelect implements ChargePointSelection {
         ),
         minItems = 1, maxItems = 1
     )
-    private List<String> chargeBoxIdList = Collections.emptyList();
+    @NotNull(message = "Please select exactly 1 charge point")
+    @Size(min = 1, max = 1, message = "Please select exactly 1 charge point")
+    private List<@ChargeBoxId String> chargeBoxIdList = Collections.emptyList();
 
-    @JsonIgnore
-    @AssertTrue(message = "Please select exactly 1 charge point")
-    public boolean isValidChargePointSelectList() {
-        if (!CollectionUtils.isEmpty(chargeBoxIdList)) {
-            return true;
-        }
-
-        return !CollectionUtils.isEmpty(chargePointSelectList) && chargePointSelectList.size() == 1;
-    }
-
-    @JsonIgnore
-    @AssertTrue(message = "Charge Box ID list should contain exactly 1 element")
-    public boolean isValidChargeBoxIdList() {
-        if (!CollectionUtils.isEmpty(chargePointSelectList)) {
-            return true;
-        }
-
-        return !CollectionUtils.isEmpty(chargeBoxIdList) && chargeBoxIdList.size() == 1;
+    /**
+     * Without duplicates, in the order of the selection
+     */
+    @Override
+    public void setChargeBoxIdList(List<String> chargeBoxIdList) {
+        this.chargeBoxIdList = ChargePointSelection.deduplicate(chargeBoxIdList);
     }
 }

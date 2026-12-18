@@ -36,14 +36,11 @@ public final class ChargePointSelect {
     private final String chargeBoxId;
     private final String endpointAddress;
 
+    /**
+     * For JSON stations, which have no endpoint address
+     */
     public ChargePointSelect(OcppProtocol ocppProtocol, String chargeBoxId) {
-        // Provide a non-null value (or placeholder if you will) to frontend for JSON charge points.
-        // This is clearly a hack. Not my proudest moment.
-        this(ocppProtocol, chargeBoxId, "-");
-    }
-
-    public boolean isEndpointAddressSet() {
-        return !("-".equals(endpointAddress));
+        this(ocppProtocol, chargeBoxId, null);
     }
 
     public boolean isSoap() {

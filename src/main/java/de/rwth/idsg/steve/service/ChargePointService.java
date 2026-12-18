@@ -379,8 +379,16 @@ public class ChargePointService {
         return getChargePoints(version, inStatusFilter, Collections.emptyList());
     }
 
-    public List<ChargePointSelect> getChargePointsWithIds(OcppVersion version, List<String> chargeBoxIdFilter) {
-        return getChargePoints(version, Collections.singletonList(RegistrationStatus.ACCEPTED), chargeBoxIdFilter);
+    /**
+     * @param chargeBoxIdFilter an empty filter means: all stations
+     */
+    public List<ChargePointSelect> getChargePoints(OcppVersion version,
+                                                   List<RegistrationStatus> inStatusFilter,
+                                                   List<String> chargeBoxIdFilter) {
+        List<ChargePointSelect> returnList =  new ArrayList<>();
+        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.SOAP), inStatusFilter, chargeBoxIdFilter));
+        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter));
+        return returnList;
     }
 
     public List<ChargePointSelect> getChargePoints(OcppProtocol protocol,
@@ -413,15 +421,6 @@ public class ChargePointService {
             }
             default -> throw new IllegalStateException("Unexpected value: " + transport);
         }
-    }
-
-    private List<ChargePointSelect> getChargePoints(OcppVersion version,
-                                                    List<RegistrationStatus> inStatusFilter,
-                                                    List<String> chargeBoxIdFilter) {
-        List<ChargePointSelect> returnList =  new ArrayList<>();
-        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.SOAP), inStatusFilter, chargeBoxIdFilter));
-        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter));
-        return returnList;
     }
 
     private static void appendList(Map<String, Collection<SessionContext>> map, List<OcppJsonStatus> returnList,

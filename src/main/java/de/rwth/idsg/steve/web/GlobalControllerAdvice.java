@@ -19,11 +19,11 @@
 package de.rwth.idsg.steve.web;
 
 import de.rwth.idsg.steve.config.SteveProperties;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.joda.time.DateTime;
 import org.joda.time.LocalDate;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -53,10 +53,13 @@ public class GlobalControllerAdvice {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
         binder.registerCustomEditor(LocalDate.class, new LocalDateEditor());
         binder.registerCustomEditor(DateTime.class, DateTimeEditor.forMvc());
-        binder.registerCustomEditor(ChargePointSelect.class, new ChargePointSelectEditor());
 
         binder.registerCustomEditor(List.class, "idList", batchInsertConverter);
         binder.registerCustomEditor(List.class, "mailSettings.recipients", batchInsertConverter);
+
+        // A single selected station arrives as a String, which would be split by commas when converted into a List.
+        // A chargeBoxId may contain a comma, therefore it must be taken as it is.
+        binder.registerCustomEditor(List.class, "chargeBoxIdList", new CustomCollectionEditor(List.class));
     }
 
     @ExceptionHandler(Exception.class)

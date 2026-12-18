@@ -202,15 +202,7 @@ public class OcppOperationsService {
                                                                   SetChargingProfileRequest adhocRequest) throws Exception {
         // An ad hoc request carries the complete profile; its OCPP ID is not a database primary key.
         validateTransactionId(params.getTransactionId(), params.getChargeBoxIdList());
-
-        chargePointServiceClient.prepareAndCheck(params);
-
-        RestCallback<ChargingProfileStatus> callback = createCallback(params);
-        int taskId = chargePointServiceClient.setChargingProfile(params, adhocRequest, callback);
-
-        callback.setTaskId(taskId);
-        callback.waitForResponses();
-        return callback;
+        return execute(params, (p, callback) -> chargePointServiceClient.setChargingProfile(p, adhocRequest, callback));
     }
 
     // -------------------------------------------------------------------------
@@ -328,15 +320,15 @@ public class OcppOperationsService {
     }
 
     private <T> RestCallback<T> createCallback(ChargePointSelection chargePointSelection) {
-        return new RestCallback<>(STATION_RESPONSE_TIMEOUT, new CountDownLatch(chargePointSelection.getChargePointSelectList().size()));
+        // every station gets a result: a response, or an error (e.g. if it cannot be found)
+        int stationCount = chargePointSelection.getChargeBoxIdList().size();
+        return new RestCallback<>(STATION_RESPONSE_TIMEOUT, new CountDownLatch(stationCount));
     }
 
     private <P extends ChargePointSelection, T> RestCallback<T> execute(
         P params,
         BiFunction<P, RestCallback<T>, Integer> function
     ) throws Exception {
-        chargePointServiceClient.prepareAndCheck(params);
-
         RestCallback<T> callback = createCallback(params);
         int taskId = function.apply(params, callback);
 

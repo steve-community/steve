@@ -20,9 +20,7 @@ package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.config.SteveProperties;
 import de.rwth.idsg.steve.config.SteveProperties.Ocpp.Security.CsrSigning.LocalCsrSigning.IssuerConfig;
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.CertificateRepository;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.utils.CertificateIssuerMaterial;
 import de.rwth.idsg.steve.utils.CertificateUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.CertificateSignedParams;
@@ -167,7 +165,7 @@ public class CertificateSigningServiceLocal implements CertificateSigningService
 
     private void sendCertificateSignedToStation(CertificateRecord record, String chargeBoxId) {
         var params = new CertificateSignedParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_16_JSON, chargeBoxId)));
+        params.setChargeBoxIdList(List.of(chargeBoxId));
         params.setCertificateId(record.getCertificateId());
         params.setCertificateChain(record.getCertificateChainPem());
         chargePointServiceClient.certificateSigned(params);

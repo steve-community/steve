@@ -18,8 +18,6 @@
  */
 package de.rwth.idsg.steve.ocpp.task;
 
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.UnlockConnectorParams;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,7 +38,7 @@ public class UnlockConnectorTaskTest {
     @ParameterizedTest
     @CsvSource({"ACCEPTED, Unlocked", "REJECTED, UnlockFailed"})
     public void testOcpp12ResponseStatus(ocpp.cp._2010._08.UnlockStatus status, String expected) throws Exception {
-        var task = createTask(OcppProtocol.V_12_JSON);
+        var task = createTask();
         var response = new ocpp.cp._2010._08.UnlockConnectorResponse().withStatus(status);
 
         handleResponse(task.getOcpp12Handler(CHARGE_BOX_ID), response);
@@ -51,7 +49,7 @@ public class UnlockConnectorTaskTest {
     @ParameterizedTest
     @CsvSource({"ACCEPTED, Unlocked", "REJECTED, UnlockFailed"})
     public void testOcpp15ResponseStatus(ocpp.cp._2012._06.UnlockStatus status, String expected) throws Exception {
-        var task = createTask(OcppProtocol.V_15_JSON);
+        var task = createTask();
         var response = new ocpp.cp._2012._06.UnlockConnectorResponse().withStatus(status);
 
         handleResponse(task.getOcpp15Handler(CHARGE_BOX_ID), response);
@@ -59,9 +57,9 @@ public class UnlockConnectorTaskTest {
         assertResponse(task, expected);
     }
 
-    private static UnlockConnectorTask createTask(OcppProtocol protocol) {
+    private static UnlockConnectorTask createTask() {
         var params = new UnlockConnectorParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(protocol, CHARGE_BOX_ID)));
+        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
         return new UnlockConnectorTask(params);
     }
 

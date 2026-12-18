@@ -19,7 +19,6 @@
 package de.rwth.idsg.steve.ocpp;
 
 import de.rwth.idsg.steve.ocpp.task.ClearCacheTask;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
 import ocpp.cp._2015._10.ClearCacheStatus;
 import org.junit.jupiter.api.Test;
@@ -138,9 +137,7 @@ public class CommunicationTaskTest {
 
     private static ClearCacheTask createTask(String... chargeBoxIds) {
         var params = new MultipleChargePointSelect();
-        params.setChargePointSelectList(
-            List.of(chargeBoxIds).stream().map(id -> new ChargePointSelect(OcppProtocol.V_16_JSON, id)).toList()
-        );
+        params.setChargeBoxIdList(List.of(chargeBoxIds));
         return new ClearCacheTask(params);
     }
 }

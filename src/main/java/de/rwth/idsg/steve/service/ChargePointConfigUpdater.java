@@ -20,9 +20,7 @@ package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.config.SteveProperties;
-import de.rwth.idsg.steve.ocpp.OcppTransport;
 import de.rwth.idsg.steve.ocpp.OcppVersion;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.service.notification.OcppStationSecurityBasicAuthChanged;
 import de.rwth.idsg.steve.service.notification.OcppStationSecurityProfileChanged;
 import de.rwth.idsg.steve.service.notification.OcppStationWebSocketConnected;
@@ -72,11 +70,8 @@ public class ChargePointConfigUpdater {
                 return;
             }
 
-            var chargeBoxId = notification.getChargeBoxId();
-            var protocol = notification.getOcppVersion().toProtocol(OcppTransport.JSON);
-
             var params = new GetConfigurationParams();
-            params.setChargePointSelectList(List.of(new ChargePointSelect(protocol, chargeBoxId)));
+            params.setChargeBoxIdList(List.of(notification.getChargeBoxId()));
             chargePointServiceClient.getConfiguration(params);
         } catch (Exception e) {
             log.error("Failed", e);

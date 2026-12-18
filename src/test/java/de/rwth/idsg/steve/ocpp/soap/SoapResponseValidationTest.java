@@ -115,7 +115,7 @@ public class SoapResponseValidationTest {
 
         var params = new ResetParams();
         params.setResetType(ResetType.SOFT);
-        params.setChargePointSelectList(List.of(cps));
+        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
 
         var task = new ResetTask(params);
         invoker.reset(cps, task);

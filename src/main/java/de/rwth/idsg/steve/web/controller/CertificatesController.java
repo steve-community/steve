@@ -18,9 +18,7 @@
  */
 package de.rwth.idsg.steve.web.controller;
 
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.repository.CertificateRepository;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.service.ChargePointServiceClient;
 import de.rwth.idsg.steve.web.dto.InstalledCertificateQueryForm;
@@ -90,7 +88,7 @@ public class CertificatesController {
     public String deleteInstalledCertificate(@PathVariable("chargeBoxId") String chargeBoxId,
                                              @PathVariable("installedCertificateId") long installedCertificateId) {
         DeleteCertificateParams params = new DeleteCertificateParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_16_JSON, chargeBoxId)));
+        params.setChargeBoxIdList(List.of(chargeBoxId));
         params.setInstalledCertificateId(installedCertificateId);
         int taskId = chargePointServiceClient.deleteCertificate(params);
 

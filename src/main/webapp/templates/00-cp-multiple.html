@@ -22,12 +22,12 @@
 <table class="userInput">
     <tr>
         <td style="vertical-align:top">
-            <input type="button" value="Select All" onClick="selectAll(document.getElementById('chargePointSelectList'))"><input type="button" value="Select None" onClick="selectNone(document.getElementById('chargePointSelectList'))">
+            <input type="button" value="Select All" onClick="selectAll(document.getElementById('chargeBoxIdList'))"><input type="button" value="Select None" onClick="selectNone(document.getElementById('chargeBoxIdList'))">
         </td>
         <td>
-            <select th:field="*{chargePointSelectList}" size="5" multiple="multiple">
+            <select th:field="*{chargeBoxIdList}" size="5" multiple="multiple">
                 <option th:each="cp : ${cpList}"
-                        th:value="|${cp.ocppProtocol};${cp.chargeBoxId};${cp.endpointAddress ?: ''}|"
+                        th:value="${cp.chargeBoxId}"
                         th:text="${cp.chargeBoxId}"></option>
             </select>
         </td>

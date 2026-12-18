@@ -84,6 +84,7 @@ import de.rwth.idsg.steve.web.dto.ocpp.ResetParams;
 import de.rwth.idsg.steve.web.dto.ocpp.SendLocalListParams;
 import de.rwth.idsg.steve.web.dto.ocpp.SetChargingProfileParams;
 import de.rwth.idsg.steve.web.dto.ocpp.SignedUpdateFirmwareParams;
+import de.rwth.idsg.steve.web.dto.ocpp.SingleChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.TriggerMessageParams;
 import de.rwth.idsg.steve.web.dto.ocpp.UnlockConnectorParams;
 import de.rwth.idsg.steve.web.dto.ocpp.UpdateFirmwareParams;
@@ -111,20 +112,17 @@ import ocpp.cp._2015._10.SetChargingProfileRequest;
 import ocpp.cp._2015._10.TriggerMessageStatus;
 import ocpp.cp._2015._10.UnlockStatus;
 import ocpp.cp._2015._10.UpdateStatus;
+import ocpp.cs._2015._10.RegistrationStatus;
 import org.joda.time.DateTime;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 import static de.rwth.idsg.steve.ocpp.task.UpdateFirmwareTask.UpdateFirmwareResponseStatus;
 import static ocpp._2022._02.security.ExtendedTriggerMessageResponse.TriggerMessageStatusEnumType;
@@ -152,43 +150,11 @@ public class ChargePointServiceClient {
     private final ChargePointServiceInvokerImpl invoker;
 
     /**
-     * Note: calls coming from OcppOperationsService are calling this method twice with the current flow (one from
-     * OcppOperationsService, and then within this class internally). Second call is cheap, but design is not nice
-     * nevertheless. We should refactor this when we stop using ChargePointSelect from web UI, and both REST and web UI
-     * starting points just have chargeBoxIds (List of Strings) which we then transform into ChargePointSelect as an
-     * intermediate step.
+     * From OCPP 1.6 spec: "While in pending state, the following Central System initiated messages are not allowed:
+     * RemoteStartTransaction.req and RemoteStopTransaction.req". Conversely, all other operations are allowed.
      */
-    void prepareAndCheck(ChargePointSelection params) {
-        // deduplicate rich objects (by IDs)
-        Set<ChargePointSelect> stationSet = (params.getChargePointSelectList() == null)
-            ? new HashSet<>()
-            : new HashSet<>(params.getChargePointSelectList());
-
-        // deduplicate IDs
-        Set<String> idSet = (params.getChargeBoxIdList() == null)
-            ? new HashSet<>()
-            : new HashSet<>(params.getChargeBoxIdList());
-
-        // also deduplicate if IDs and rich objects overlap
-        var existingIds = stationSet.stream().map(ChargePointSelect::getChargeBoxId).collect(Collectors.toSet());
-        idSet.removeAll(existingIds);
-
-        // convert IDs into rich objects and add
-        if (!idSet.isEmpty()) {
-            var idList = new ArrayList<>(idSet);
-            // TODO: Improve this step. We make multiple calls to the database to get charge points for each version.
-            Arrays.stream(OcppVersion.values())
-                .map(version -> chargePointService.getChargePointsWithIds(version, idList))
-                .forEach(stationSet::addAll);
-        }
-
-        if (CollectionUtils.isEmpty(stationSet)) {
-            throw new SteveException.BadRequest("No stations are eligible for communication. Ensure that the chargeBox IDs are correct and the stations are online.");
-        }
-
-        params.setChargeBoxIdList(Collections.emptyList());
-        params.setChargePointSelectList(new ArrayList<>(stationSet));
-    }
+    private static final List<RegistrationStatus> STATUS_FILTER_DEFAULT = List.of(RegistrationStatus.ACCEPTED, RegistrationStatus.PENDING);
+    private static final List<RegistrationStatus> STATUS_FILTER_TX = List.of(RegistrationStatus.ACCEPTED);
 
     // -------------------------------------------------------------------------
     // Multiple Execution - since OCPP 1.2
@@ -197,20 +163,20 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int changeAvailability(ChangeAvailabilityParams params,
                                         OcppCallback<AvailabilityStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ChangeAvailabilityTask task = new ChangeAvailabilityTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.changeAvailability(c, task));
+        return executeForEach(task, stations, c -> invoker.changeAvailability(c, task));
     }
 
     @SafeVarargs
     public final int changeConfiguration(ChangeConfigurationParams params,
                                          OcppCallback<ConfigurationStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ChangeConfigurationTask task = new ChangeConfigurationTask(params, chargePointService);
 
         for (var callback : callbacks) {
@@ -223,25 +189,17 @@ public class ChargePointServiceClient {
         // however, do this only when NOT working with OCTT, because this message throws OCTT off.
         if (!steveProperties.getOcpp().isOcttQuirksEnabled()) {
 
-            // GetConfiguration was not there in Ocpp 1.2
-            var ocpp15AndAboveStations = params.getChargePointSelectList()
-                .stream()
-                .filter(cps -> cps.getOcppProtocol().getVersion() != OcppVersion.V_12)
-                .toList();
-
             task.addCallback(new OcppCallback<>() {
                 @Override
                 public void success(CommunicationTask<?, ConfigurationStatus> task, String chargeBoxId, ConfigurationStatus response) {
-                    if (response == ACCEPTED) {
-                        // only the station that accepted, not every selected station
-                        var respondingStation = ocpp15AndAboveStations.stream()
-                            .filter(cps -> cps.getChargeBoxId().equals(chargeBoxId))
-                            .toList();
-                        if (respondingStation.isEmpty()) {
-                            return;
-                        }
+                    // only the station that accepted, not every selected station
+                    if (response != ACCEPTED) {
+                        return;
+                    }
+                    // GetConfiguration was not there in Ocpp 1.2
+                    if (stations.get(chargeBoxId).getOcppProtocol().getVersion() != OcppVersion.V_12) {
                         var params = new GetConfigurationParams();
-                        params.setChargePointSelectList(respondingStation);
+                        params.setChargeBoxIdList(List.of(chargeBoxId));
                         getConfiguration(params);
                     }
                 }
@@ -258,59 +216,59 @@ public class ChargePointServiceClient {
             });
         }
 
-        return executeForEach(task, c -> invoker.changeConfiguration(c, task));
+        return executeForEach(task, stations, c -> invoker.changeConfiguration(c, task));
     }
 
     @SafeVarargs
     public final int clearCache(MultipleChargePointSelect params,
                                 OcppCallback<ClearCacheStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ClearCacheTask task = new ClearCacheTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.clearCache(c, task));
+        return executeForEach(task, stations, c -> invoker.clearCache(c, task));
     }
 
     @SafeVarargs
     public final int getDiagnostics(GetDiagnosticsParams params,
                                     OcppCallback<GetDiagnosticsResponse>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         GetDiagnosticsTask task = new GetDiagnosticsTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getDiagnostics(c, task));
+        return executeForEach(task, stations, c -> invoker.getDiagnostics(c, task));
     }
 
     @SafeVarargs
     public final int reset(ResetParams params,
                            OcppCallback<ResetStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ResetTask task = new ResetTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.reset(c, task));
+        return executeForEach(task, stations, c -> invoker.reset(c, task));
     }
 
     @SafeVarargs
     public final int updateFirmware(UpdateFirmwareParams params,
                                     OcppCallback<UpdateFirmwareResponseStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         UpdateFirmwareTask task = new UpdateFirmwareTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.updateFirmware(c, task));
+        return executeForEach(task, stations, c -> invoker.updateFirmware(c, task));
     }
 
     // -------------------------------------------------------------------------
@@ -320,7 +278,7 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int remoteStartTransaction(RemoteStartTransactionParams params,
                                             OcppCallback<RemoteStartStopStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params, STATUS_FILTER_TX);
 
         ocpp.cp._2015._10.ChargingProfile chargingProfile = null;
         Integer chargingProfilePk = params.getChargingProfilePk();
@@ -338,33 +296,33 @@ public class ChargePointServiceClient {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.remoteStartTransaction(c, task));
+        return executeForEach(task, stations, c -> invoker.remoteStartTransaction(c, task));
     }
 
     @SafeVarargs
     public final int remoteStopTransaction(RemoteStopTransactionParams params,
                                            OcppCallback<RemoteStartStopStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params, STATUS_FILTER_TX);
         RemoteStopTransactionTask task = new RemoteStopTransactionTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.remoteStopTransaction(c, task));
+        return executeForEach(task, stations, c -> invoker.remoteStopTransaction(c, task));
     }
 
     @SafeVarargs
     public final int unlockConnector(UnlockConnectorParams params,
                                      OcppCallback<UnlockStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         UnlockConnectorTask task = new UnlockConnectorTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.unlockConnector(c, task));
+        return executeForEach(task, stations, c -> invoker.unlockConnector(c, task));
     }
 
     // -------------------------------------------------------------------------
@@ -374,53 +332,53 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int dataTransfer(DataTransferParams params,
                                   OcppCallback<ocpp.cp._2015._10.DataTransferResponse>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         DataTransferTask task = new DataTransferTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.dataTransfer(c, task));
+        return executeForEach(task, stations, c -> invoker.dataTransfer(c, task));
     }
 
     @SafeVarargs
     public final int getConfiguration(GetConfigurationParams params,
                                       OcppCallback<GetConfigurationTask.ConfigurationKeyValues>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         GetConfigurationTask task = new GetConfigurationTask(params, chargePointService);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getConfiguration(c, task));
+        return executeForEach(task, stations, c -> invoker.getConfiguration(c, task));
     }
 
     @SafeVarargs
     public final int getLocalListVersion(MultipleChargePointSelect params,
                                          OcppCallback<Integer>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         GetLocalListVersionTask task = new GetLocalListVersionTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getLocalListVersion(c, task));
+        return executeForEach(task, stations, c -> invoker.getLocalListVersion(c, task));
     }
 
     @SafeVarargs
     public final int sendLocalList(SendLocalListParams params,
                                    OcppCallback<UpdateStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         SendLocalListTask task = new SendLocalListTask(params, ocppTagService);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.sendLocalList(c, task));
+        return executeForEach(task, stations, c -> invoker.sendLocalList(c, task));
     }
 
     // -------------------------------------------------------------------------
@@ -430,12 +388,11 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int reserveNow(ReserveNowParams params,
                                 OcppCallback<ReservationStatus>... callbacks) {
-        prepareAndCheck(params);
-        List<ChargePointSelect> list = params.getChargePointSelectList();
+        var stations = lookUpStations(params);
 
         InsertReservationParams res = InsertReservationParams.builder()
             .idTag(params.getIdTag())
-            .chargeBoxId(list.get(0).getChargeBoxId())
+            .chargeBoxId(params.getChargeBoxIdList().getFirst())
             .connectorId(params.getConnectorId())
             .startTimestamp(DateTime.now())
             .expiryTimestamp(params.getExpiry())
@@ -450,20 +407,20 @@ public class ChargePointServiceClient {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.reserveNow(c, task));
+        return executeForEach(task, stations, c -> invoker.reserveNow(c, task));
     }
 
     @SafeVarargs
     public final int cancelReservation(CancelReservationParams params,
                                        OcppCallback<CancelReservationStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         CancelReservationTask task = new CancelReservationTask(params, reservationRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.cancelReservation(c, task));
+        return executeForEach(task, stations, c -> invoker.cancelReservation(c, task));
     }
 
     // -------------------------------------------------------------------------
@@ -473,14 +430,14 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int triggerMessage(TriggerMessageParams params,
                                     OcppCallback<TriggerMessageStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         TriggerMessageTask task = new TriggerMessageTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.triggerMessage(c, task));
+        return executeForEach(task, stations, c -> invoker.triggerMessage(c, task));
     }
 
     /**
@@ -490,55 +447,55 @@ public class ChargePointServiceClient {
     public final int setChargingProfile(MultipleChargePointSelect params,
                                         SetChargingProfileRequest request,
                                         OcppCallback<ChargingProfileStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         SetChargingProfileTaskAdhoc task = new SetChargingProfileTaskAdhoc(params, request);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.setChargingProfile(c, task));
+        return executeForEach(task, stations, c -> invoker.setChargingProfile(c, task));
     }
 
     @SafeVarargs
     public final int setChargingProfile(SetChargingProfileParams params,
                                         OcppCallback<ChargingProfileStatus>... callbacks) {
+        var stations = lookUpStations(params);
         var details = chargingProfileRepository.getDetails(params.getChargingProfilePk());
 
-        prepareAndCheck(params);
         SetChargingProfileTaskFromDB task = new SetChargingProfileTaskFromDB(params, details, chargingProfileRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.setChargingProfile(c, task));
+        return executeForEach(task, stations, c -> invoker.setChargingProfile(c, task));
     }
 
     @SafeVarargs
     public final int clearChargingProfile(ClearChargingProfileParams params,
                                           OcppCallback<ClearChargingProfileStatus>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ClearChargingProfileTask task = new ClearChargingProfileTask(params, chargingProfileRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.clearChargingProfile(c, task));
+        return executeForEach(task, stations, c -> invoker.clearChargingProfile(c, task));
     }
 
     @SafeVarargs
     public final int getCompositeSchedule(GetCompositeScheduleParams params,
                                           OcppCallback<GetCompositeScheduleResponse>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         GetCompositeScheduleTask task = new GetCompositeScheduleTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getCompositeSchedule(c, task));
+        return executeForEach(task, stations, c -> invoker.getCompositeSchedule(c, task));
     }
 
     // -------------------------------------------------------------------------
@@ -548,20 +505,20 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int extendedTriggerMessage(ExtendedTriggerMessageParams params,
                                             OcppCallback<TriggerMessageStatusEnumType>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         ExtendedTriggerMessageTask task = new ExtendedTriggerMessageTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.extendedTriggerMessage(c, task));
+        return executeForEach(task, stations, c -> invoker.extendedTriggerMessage(c, task));
     }
 
     @SafeVarargs
     public final int getLog(GetLogParams params,
                             OcppCallback<GetLogResponse>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         int requestId = eventRepository.insertLogUploadJob(params);
 
         GetLogTask task = new GetLogTask(params, requestId);
@@ -570,13 +527,13 @@ public class ChargePointServiceClient {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getLog(c, task));
+        return executeForEach(task, stations, c -> invoker.getLog(c, task));
     }
 
     @SafeVarargs
     public final int signedUpdateFirmware(SignedUpdateFirmwareParams params,
                                           OcppCallback<UpdateFirmwareStatusEnumType>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         int requestId = eventRepository.insertFirmwareUpdateJob(params);
 
         SignedUpdateFirmwareTask task = new SignedUpdateFirmwareTask(params, requestId);
@@ -585,79 +542,134 @@ public class ChargePointServiceClient {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.signedUpdateFirmware(c, task));
+        return executeForEach(task, stations, c -> invoker.signedUpdateFirmware(c, task));
     }
 
     @SafeVarargs
     public final int installCertificate(InstallCertificateParams params,
                                         OcppCallback<InstallCertificateStatusEnumType>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         InstallCertificateTask task = new InstallCertificateTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.installCertificate(c, task));
+        return executeForEach(task, stations, c -> invoker.installCertificate(c, task));
     }
 
     @SafeVarargs
     public final int deleteCertificate(DeleteCertificateParams params,
                                        OcppCallback<DeleteCertificateStatusEnumType>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         DeleteCertificateTask task = new DeleteCertificateTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForFirst(task, c -> invoker.deleteCertificate(c, task));
+        return executeForEach(task, stations, c -> invoker.deleteCertificate(c, task));
     }
 
     @SafeVarargs
     public final int certificateSigned(CertificateSignedParams params,
                                        OcppCallback<CertificateSignedStatusEnumType>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         CertificateSignedTask task = new CertificateSignedTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.certificateSigned(c, task));
+        return executeForEach(task, stations, c -> invoker.certificateSigned(c, task));
     }
 
     @SafeVarargs
     public final int getInstalledCertificateIds(GetInstalledCertificateIdsParams params,
                                                 OcppCallback<GetInstalledCertificateIdsResponse>... callbacks) {
-        prepareAndCheck(params);
+        var stations = lookUpStations(params);
         GetInstalledCertificateIdsTask task = new GetInstalledCertificateIdsTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
         }
 
-        return executeForEach(task, c -> invoker.getInstalledCertificateIds(c, task));
+        return executeForEach(task, stations, c -> invoker.getInstalledCertificateIds(c, task));
     }
 
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
 
-    private int executeForFirst(CommunicationTask<?, ?> task, Consumer<ChargePointSelect> consumer) {
-        if (task.getParams().getChargePointSelectList().size() != 1) {
-            throw new SteveException.BadRequest("This operation is for one station only");
-        }
-        return executeForEach(task, consumer);
+    private Map<String, ChargePointSelect> lookUpStations(ChargePointSelection params) {
+        return lookUpStations(params, STATUS_FILTER_DEFAULT);
     }
 
-    private int executeForEach(CommunicationTask<?, ?> task, Consumer<ChargePointSelect> consumer) {
+    /**
+     * The user selects the stations by their chargeBoxIds only. Before anything else, every operation looks up how
+     * to communicate with them (protocol, endpoint address), such that the caller learns right away if none of them
+     * is eligible, and nothing is stored in this case.
+     *
+     * @return by chargeBoxId, without the stations that are unknown or not eligible for communication
+     * @throws SteveException.BadRequest if none of the selected stations is eligible for communication
+     */
+    private Map<String, ChargePointSelect> lookUpStations(ChargePointSelection params,
+                                                          List<RegistrationStatus> inStatusFilter) {
+        var chargeBoxIds = params.getChargeBoxIdList();
+
+        if (CollectionUtils.isEmpty(chargeBoxIds)) {
+            throw new SteveException.BadRequest("No stations selected.");
+        }
+
+        if (params instanceof SingleChargePointSelect && chargeBoxIds.size() != 1) {
+            throw new SteveException.BadRequest("This operation is for one station only");
+        }
+
+        var stations = new HashMap<String, ChargePointSelect>();
+
+        // Looks up how to communicate with the given stations: JSON stations that are connected, and SOAP stations with
+        // an endpoint address and one of the given registration statuses. Unknown or unreachable stations are not in
+        // the result. If a station is found with more than one protocol, the first one wins.
+        //
+        // Only exact matches: the database compares chargeBoxIds case-insensitively, but the task (and its results)
+        // know the stations by the IDs as they were selected.
+        for (var version : OcppVersion.values()) {
+            for (var cps : chargePointService.getChargePoints(version, inStatusFilter, chargeBoxIds)) {
+                if (chargeBoxIds.contains(cps.getChargeBoxId())) {
+                    stations.putIfAbsent(cps.getChargeBoxId(), cps);
+                }
+            }
+        }
+
+        if (stations.isEmpty()) {
+            throw new SteveException.BadRequest("No stations are eligible for communication. Ensure that the chargeBox IDs are correct and the stations are online.");
+        }
+        if (stations.size() < chargeBoxIds.size()) {
+            var missing = chargeBoxIds.stream().filter(id -> !stations.containsKey(id)).toList();
+            log.warn("The stations that are not eligible for communication will fail: {}", missing);
+        }
+
+        return stations;
+    }
+
+    /**
+     * @param stations the result of {@link #lookUpStations(ChargePointSelection, List)}
+     */
+    private int executeForEach(CommunicationTask<?, ?> task,
+                               Map<String, ChargePointSelect> stations,
+                               Consumer<ChargePointSelect> consumer) {
         int taskId = taskStore.add(task);
         try {
             taskExecutor.execute(() -> {
+                // Selected, but not found by the lookup. They fail like any other problem with a station, such that the
+                // task finishes (and the API callers waiting for every station get a result for them)
+                task.getResultMap().keySet().stream()
+                    .filter(chargeBoxId -> !stations.containsKey(chargeBoxId))
+                    .forEach(chargeBoxId -> task.failed(chargeBoxId, new SteveException("The station is unknown or not eligible for communication (e.g. not connected or not accepted)")));
+
                 // A problem with one station (e.g. the request cannot be built) must neither prevent
                 // the communication with the remaining stations, nor leave the task unfinished.
-                for (ChargePointSelect cps : task.getParams().getChargePointSelectList()) {
+                for (ChargePointSelect cps : stations.values()) {
                     try {
                         consumer.accept(cps);
                     } catch (Exception e) {

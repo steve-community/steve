@@ -385,7 +385,7 @@ public class ChargePointService {
     public List<ChargePointSelect> getChargePoints(OcppVersion version,
                                                    List<RegistrationStatus> inStatusFilter,
                                                    List<String> chargeBoxIdFilter) {
-        List<ChargePointSelect> returnList =  new ArrayList<>();
+        var returnList = new ArrayList<ChargePointSelect>();
         returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.SOAP), inStatusFilter, chargeBoxIdFilter));
         returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter));
         return returnList;

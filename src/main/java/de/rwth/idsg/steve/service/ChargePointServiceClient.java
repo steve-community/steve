@@ -164,7 +164,7 @@ public class ChargePointServiceClient {
     public final int changeAvailability(ChangeAvailabilityParams params,
                                         OcppCallback<AvailabilityStatus>... callbacks) {
         var stations = lookUpStations(params);
-        ChangeAvailabilityTask task = new ChangeAvailabilityTask(params);
+        var task = new ChangeAvailabilityTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -177,7 +177,7 @@ public class ChargePointServiceClient {
     public final int changeConfiguration(ChangeConfigurationParams params,
                                          OcppCallback<ConfigurationStatus>... callbacks) {
         var stations = lookUpStations(params);
-        ChangeConfigurationTask task = new ChangeConfigurationTask(params, chargePointService);
+        var task = new ChangeConfigurationTask(params, chargePointService);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -223,7 +223,7 @@ public class ChargePointServiceClient {
     public final int clearCache(MultipleChargePointSelect params,
                                 OcppCallback<ClearCacheStatus>... callbacks) {
         var stations = lookUpStations(params);
-        ClearCacheTask task = new ClearCacheTask(params);
+        var task = new ClearCacheTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -236,7 +236,7 @@ public class ChargePointServiceClient {
     public final int getDiagnostics(GetDiagnosticsParams params,
                                     OcppCallback<GetDiagnosticsResponse>... callbacks) {
         var stations = lookUpStations(params);
-        GetDiagnosticsTask task = new GetDiagnosticsTask(params);
+        var task = new GetDiagnosticsTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -249,7 +249,7 @@ public class ChargePointServiceClient {
     public final int reset(ResetParams params,
                            OcppCallback<ResetStatus>... callbacks) {
         var stations = lookUpStations(params);
-        ResetTask task = new ResetTask(params);
+        var task = new ResetTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -262,7 +262,7 @@ public class ChargePointServiceClient {
     public final int updateFirmware(UpdateFirmwareParams params,
                                     OcppCallback<UpdateFirmwareResponseStatus>... callbacks) {
         var stations = lookUpStations(params);
-        UpdateFirmwareTask task = new UpdateFirmwareTask(params);
+        var task = new UpdateFirmwareTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -283,14 +283,14 @@ public class ChargePointServiceClient {
         ocpp.cp._2015._10.ChargingProfile chargingProfile = null;
         Integer chargingProfilePk = params.getChargingProfilePk();
         if (chargingProfilePk != null) {
-            ChargingProfile.Details details = chargingProfileRepository.getDetails(chargingProfilePk);
+            var details = chargingProfileRepository.getDetails(chargingProfilePk);
             chargingProfile = ChargingProfileDetailsMapper.mapToOcpp(details, null);
             if (chargingProfile.getChargingProfilePurpose() != ChargingProfilePurposeType.TX_PROFILE) {
                 throw new SteveException("ChargingProfilePurposeType is not TX_PROFILE");
             }
         }
 
-        RemoteStartTransactionTask task = new RemoteStartTransactionTask(params, chargingProfile);
+        var task = new RemoteStartTransactionTask(params, chargingProfile);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -303,7 +303,7 @@ public class ChargePointServiceClient {
     public final int remoteStopTransaction(RemoteStopTransactionParams params,
                                            OcppCallback<RemoteStartStopStatus>... callbacks) {
         var stations = lookUpStations(params, STATUS_FILTER_TX);
-        RemoteStopTransactionTask task = new RemoteStopTransactionTask(params);
+        var task = new RemoteStopTransactionTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -316,7 +316,7 @@ public class ChargePointServiceClient {
     public final int unlockConnector(UnlockConnectorParams params,
                                      OcppCallback<UnlockStatus>... callbacks) {
         var stations = lookUpStations(params);
-        UnlockConnectorTask task = new UnlockConnectorTask(params);
+        var task = new UnlockConnectorTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -333,7 +333,7 @@ public class ChargePointServiceClient {
     public final int dataTransfer(DataTransferParams params,
                                   OcppCallback<ocpp.cp._2015._10.DataTransferResponse>... callbacks) {
         var stations = lookUpStations(params);
-        DataTransferTask task = new DataTransferTask(params);
+        var task = new DataTransferTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -346,7 +346,7 @@ public class ChargePointServiceClient {
     public final int getConfiguration(GetConfigurationParams params,
                                       OcppCallback<GetConfigurationTask.ConfigurationKeyValues>... callbacks) {
         var stations = lookUpStations(params);
-        GetConfigurationTask task = new GetConfigurationTask(params, chargePointService);
+        var task = new GetConfigurationTask(params, chargePointService);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -359,7 +359,7 @@ public class ChargePointServiceClient {
     public final int getLocalListVersion(MultipleChargePointSelect params,
                                          OcppCallback<Integer>... callbacks) {
         var stations = lookUpStations(params);
-        GetLocalListVersionTask task = new GetLocalListVersionTask(params);
+        var task = new GetLocalListVersionTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -372,7 +372,7 @@ public class ChargePointServiceClient {
     public final int sendLocalList(SendLocalListParams params,
                                    OcppCallback<UpdateStatus>... callbacks) {
         var stations = lookUpStations(params);
-        SendLocalListTask task = new SendLocalListTask(params, ocppTagService);
+        var task = new SendLocalListTask(params, ocppTagService);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -401,7 +401,7 @@ public class ChargePointServiceClient {
         int reservationId = reservationRepository.insert(res);
         String parentIdTag = ocppTagService.getParentIdtag(params.getIdTag());
 
-        ReserveNowTask task = new ReserveNowTask(params, reservationId, parentIdTag, reservationRepository);
+        var task = new ReserveNowTask(params, reservationId, parentIdTag, reservationRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -414,7 +414,7 @@ public class ChargePointServiceClient {
     public final int cancelReservation(CancelReservationParams params,
                                        OcppCallback<CancelReservationStatus>... callbacks) {
         var stations = lookUpStations(params);
-        CancelReservationTask task = new CancelReservationTask(params, reservationRepository);
+        var task = new CancelReservationTask(params, reservationRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -431,7 +431,7 @@ public class ChargePointServiceClient {
     public final int triggerMessage(TriggerMessageParams params,
                                     OcppCallback<TriggerMessageStatus>... callbacks) {
         var stations = lookUpStations(params);
-        TriggerMessageTask task = new TriggerMessageTask(params);
+        var task = new TriggerMessageTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -448,7 +448,7 @@ public class ChargePointServiceClient {
                                         SetChargingProfileRequest request,
                                         OcppCallback<ChargingProfileStatus>... callbacks) {
         var stations = lookUpStations(params);
-        SetChargingProfileTaskAdhoc task = new SetChargingProfileTaskAdhoc(params, request);
+        var task = new SetChargingProfileTaskAdhoc(params, request);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -463,7 +463,7 @@ public class ChargePointServiceClient {
         var stations = lookUpStations(params);
         var details = chargingProfileRepository.getDetails(params.getChargingProfilePk());
 
-        SetChargingProfileTaskFromDB task = new SetChargingProfileTaskFromDB(params, details, chargingProfileRepository);
+        var task = new SetChargingProfileTaskFromDB(params, details, chargingProfileRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -476,7 +476,7 @@ public class ChargePointServiceClient {
     public final int clearChargingProfile(ClearChargingProfileParams params,
                                           OcppCallback<ClearChargingProfileStatus>... callbacks) {
         var stations = lookUpStations(params);
-        ClearChargingProfileTask task = new ClearChargingProfileTask(params, chargingProfileRepository);
+        var task = new ClearChargingProfileTask(params, chargingProfileRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -489,7 +489,7 @@ public class ChargePointServiceClient {
     public final int getCompositeSchedule(GetCompositeScheduleParams params,
                                           OcppCallback<GetCompositeScheduleResponse>... callbacks) {
         var stations = lookUpStations(params);
-        GetCompositeScheduleTask task = new GetCompositeScheduleTask(params);
+        var task = new GetCompositeScheduleTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -506,7 +506,7 @@ public class ChargePointServiceClient {
     public final int extendedTriggerMessage(ExtendedTriggerMessageParams params,
                                             OcppCallback<TriggerMessageStatusEnumType>... callbacks) {
         var stations = lookUpStations(params);
-        ExtendedTriggerMessageTask task = new ExtendedTriggerMessageTask(params);
+        var task = new ExtendedTriggerMessageTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -521,7 +521,7 @@ public class ChargePointServiceClient {
         var stations = lookUpStations(params);
         int requestId = eventRepository.insertLogUploadJob(params);
 
-        GetLogTask task = new GetLogTask(params, requestId);
+        var task = new GetLogTask(params, requestId);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -536,7 +536,7 @@ public class ChargePointServiceClient {
         var stations = lookUpStations(params);
         int requestId = eventRepository.insertFirmwareUpdateJob(params);
 
-        SignedUpdateFirmwareTask task = new SignedUpdateFirmwareTask(params, requestId);
+        var task = new SignedUpdateFirmwareTask(params, requestId);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -549,7 +549,7 @@ public class ChargePointServiceClient {
     public final int installCertificate(InstallCertificateParams params,
                                         OcppCallback<InstallCertificateStatusEnumType>... callbacks) {
         var stations = lookUpStations(params);
-        InstallCertificateTask task = new InstallCertificateTask(params);
+        var task = new InstallCertificateTask(params);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -562,7 +562,7 @@ public class ChargePointServiceClient {
     public final int deleteCertificate(DeleteCertificateParams params,
                                        OcppCallback<DeleteCertificateStatusEnumType>... callbacks) {
         var stations = lookUpStations(params);
-        DeleteCertificateTask task = new DeleteCertificateTask(params, certificateRepository);
+        var task = new DeleteCertificateTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -575,7 +575,7 @@ public class ChargePointServiceClient {
     public final int certificateSigned(CertificateSignedParams params,
                                        OcppCallback<CertificateSignedStatusEnumType>... callbacks) {
         var stations = lookUpStations(params);
-        CertificateSignedTask task = new CertificateSignedTask(params, certificateRepository);
+        var task = new CertificateSignedTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -588,7 +588,7 @@ public class ChargePointServiceClient {
     public final int getInstalledCertificateIds(GetInstalledCertificateIdsParams params,
                                                 OcppCallback<GetInstalledCertificateIdsResponse>... callbacks) {
         var stations = lookUpStations(params);
-        GetInstalledCertificateIdsTask task = new GetInstalledCertificateIdsTask(params, certificateRepository);
+        var task = new GetInstalledCertificateIdsTask(params, certificateRepository);
 
         for (var callback : callbacks) {
             task.addCallback(callback);
@@ -669,7 +669,7 @@ public class ChargePointServiceClient {
 
                 // A problem with one station (e.g. the request cannot be built) must neither prevent
                 // the communication with the remaining stations, nor leave the task unfinished.
-                for (ChargePointSelect cps : stations.values()) {
+                for (var cps : stations.values()) {
                     try {
                         consumer.accept(cps);
                     } catch (Exception e) {

@@ -65,8 +65,9 @@ public class ChargePointServiceJsonInvoker {
         }
 
         var chargeBoxId = cps.getChargeBoxId();
-        var request = task.getOcppRequest(chargeBoxId);
-        var typeStore = TypeStore.getTypeStore(cps.getOcppProtocol().getVersion());
+        var version = cps.getOcppProtocol().getVersion();
+        var request = task.getOcppRequest(version);
+        var typeStore = TypeStore.getTypeStore(version);
 
         var action = typeStore.findAction(request);
         if (action == null) {

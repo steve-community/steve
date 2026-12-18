@@ -21,7 +21,6 @@ package de.rwth.idsg.steve.ocpp;
 import de.rwth.idsg.ocpp.jaxb.RequestType;
 import de.rwth.idsg.ocpp.jaxb.ResponseType;
 import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.utils.StringUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.ChargePointSelection;
 import lombok.Getter;
@@ -32,8 +31,7 @@ import org.slf4j.LoggerFactory;
 import jakarta.xml.ws.AsyncHandler;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -58,7 +56,6 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
     private final Map<String, String> customDetails; // task-specific details
     protected final S params;
 
-    private final Map<String, OcppVersion> versionMap;
     private final Map<String, RequestResult> resultMap;
     private final Set<String> completedStations = ConcurrentHashMap.newKeySet(); // with a response or an error
 
@@ -80,18 +77,16 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
      * Do not expose the constructor, make it package-private
      */
     CommunicationTask(S params, TaskOrigin origin, String caller, Map<String, String> customDetails) {
-        List<ChargePointSelect> cpsList = params.getChargePointSelectList();
+        var chargeBoxIds = params.getChargeBoxIdList();
 
         this.origin = origin;
         this.caller = caller;
         this.params = params;
         this.customDetails = customDetails;
 
-        resultMap = new HashMap<>(cpsList.size());
-        versionMap = new HashMap<>(cpsList.size());
-        for (ChargePointSelect cps : cpsList) {
-            resultMap.put(cps.getChargeBoxId(), new RequestResult());
-            versionMap.put(cps.getChargeBoxId(), cps.getOcppProtocol().getVersion());
+        resultMap = new LinkedHashMap<>(chargeBoxIds.size()); // in the order of the selection
+        for (String chargeBoxId : chargeBoxIds) {
+            resultMap.put(chargeBoxId, new RequestResult());
         }
 
         callbackList.add(defaultCallback());
@@ -160,16 +155,16 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
         }
     }
 
-    public <T extends ResponseType> AsyncHandler<T> getHandler(String chargeBoxId) {
-        return switch (versionMap.get(chargeBoxId)) {
+    public <T extends ResponseType> AsyncHandler<T> getHandler(OcppVersion version, String chargeBoxId) {
+        return switch (version) {
             case V_12 -> getOcpp12Handler(chargeBoxId);
             case V_15 -> getOcpp15Handler(chargeBoxId);
             case V_16 -> getOcpp16Handler(chargeBoxId);
         };
     }
 
-    public <T extends RequestType> T getOcppRequest(String chargeBoxId) {
-        return switch (versionMap.get(chargeBoxId)) {
+    public <T extends RequestType> T getOcppRequest(OcppVersion version) {
+        return switch (version) {
             case V_12 -> getOcpp12Request();
             case V_15 -> getOcpp15Request();
             case V_16 -> getOcpp16Request();

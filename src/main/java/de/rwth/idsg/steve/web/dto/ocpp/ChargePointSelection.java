@@ -18,8 +18,7 @@
  */
 package de.rwth.idsg.steve.web.dto.ocpp;
 
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
-
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -28,11 +27,16 @@ import java.util.List;
  */
 public interface ChargePointSelection {
 
-    List<ChargePointSelect> getChargePointSelectList();
-
-    void setChargePointSelectList(List<ChargePointSelect> chargePointSelectList);
-
+    /**
+     * The selected stations, without duplicates
+     */
     List<String> getChargeBoxIdList();
 
     void setChargeBoxIdList(List<String> chargeBoxIdList);
+
+    static List<String> deduplicate(List<String> values) {
+        return (values == null)
+            ? Collections.emptyList()
+            : values.stream().distinct().toList();
+    }
 }

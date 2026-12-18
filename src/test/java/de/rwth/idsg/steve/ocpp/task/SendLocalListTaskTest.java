@@ -18,8 +18,6 @@
  */
 package de.rwth.idsg.steve.ocpp.task;
 
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.service.OcppTagService;
 import de.rwth.idsg.steve.web.dto.ocpp.SendLocalListParams;
 import ocpp.cp._2015._10.AuthorizationData;
@@ -91,7 +89,7 @@ public class SendLocalListTaskTest {
     @SuppressWarnings("unchecked")
     public void testOcpp15ResponseStatus(ocpp.cp._2012._06.UpdateStatus status) throws Exception {
         var params = new SendLocalListParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_15_JSON, "CP")));
+        params.setChargeBoxIdList(List.of("CP"));
         var task = new SendLocalListTask(params, Mockito.mock(OcppTagService.class));
 
         Response<ocpp.cp._2012._06.SendLocalListResponse> response = Mockito.mock(Response.class);

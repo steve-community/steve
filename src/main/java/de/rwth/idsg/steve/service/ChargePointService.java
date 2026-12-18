@@ -379,8 +379,28 @@ public class ChargePointService {
         return getChargePoints(version, inStatusFilter, Collections.emptyList());
     }
 
-    public List<ChargePointSelect> getChargePointsWithIds(OcppVersion version, List<String> chargeBoxIdFilter) {
-        return getChargePoints(version, Collections.singletonList(RegistrationStatus.ACCEPTED), chargeBoxIdFilter);
+    /**
+     * @param chargeBoxIdFilter an empty filter means: all stations
+     */
+    public List<ChargePointSelect> getChargePoints(OcppVersion version,
+                                                   List<RegistrationStatus> inStatusFilter,
+                                                   List<String> chargeBoxIdFilter) {
+        // JSON first: in-memory, no DB access
+        var jsonList = getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter);
+
+        // Ask the DB unless all IDs were found in memory. Equal sizes mean all found: jsonList has distinct IDs from
+        // the filter, so it can only be as large as the filter if every ID was found. The DB query can take the whole
+        // filter, since it only returns SOAP stations (a JSON station's protocol is set to JSON when it connects).
+        boolean shouldQueryDB = CollectionUtils.isEmpty(chargeBoxIdFilter) || jsonList.size() != chargeBoxIdFilter.size();
+
+        List<ChargePointSelect> soapList = shouldQueryDB
+            ? getChargePoints(version.toProtocol(OcppTransport.SOAP), inStatusFilter, chargeBoxIdFilter)
+            : List.of();
+
+        var returnList = new ArrayList<ChargePointSelect>(soapList.size() + jsonList.size());
+        returnList.addAll(soapList);
+        returnList.addAll(jsonList);
+        return returnList;
     }
 
     public List<ChargePointSelect> getChargePoints(OcppProtocol protocol,
@@ -403,7 +423,7 @@ public class ChargePointService {
 
                 var chargeBoxIdList = CollectionUtils.isEmpty(chargeBoxIdFilter)
                     ? sessionStore.getChargeBoxIdList()
-                    : sessionStore.getChargeBoxIdList().stream().filter(chargeBoxIdFilter::contains).toList();
+                    : chargeBoxIdFilter.stream().distinct().filter(id -> sessionStore.getSize(id) > 0).toList();
 
                 var jsonProtocol = version.toProtocol(OcppTransport.JSON);
 
@@ -413,15 +433,6 @@ public class ChargePointService {
             }
             default -> throw new IllegalStateException("Unexpected value: " + transport);
         }
-    }
-
-    private List<ChargePointSelect> getChargePoints(OcppVersion version,
-                                                    List<RegistrationStatus> inStatusFilter,
-                                                    List<String> chargeBoxIdFilter) {
-        List<ChargePointSelect> returnList =  new ArrayList<>();
-        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.SOAP), inStatusFilter, chargeBoxIdFilter));
-        returnList.addAll(getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter));
-        return returnList;
     }
 
     private static void appendList(Map<String, Collection<SessionContext>> map, List<OcppJsonStatus> returnList,

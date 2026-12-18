@@ -120,7 +120,7 @@ public class IncomingPipeline implements Messaging.In.Consumer {
     private void processResult(CommunicationContext.InResult data) {
         data.frc()
             .getTask()
-            .getHandler(data.in().chargeBoxId())
+            .getHandler(data.in().protocol().getVersion(), data.in().chargeBoxId())
             .handleResponse(new DummyResponse(data.result().getPayload()));
     }
 

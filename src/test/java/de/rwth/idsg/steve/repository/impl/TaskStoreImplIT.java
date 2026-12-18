@@ -19,10 +19,8 @@
 package de.rwth.idsg.steve.repository.impl;
 
 import de.rwth.idsg.steve.SteveException;
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
 import de.rwth.idsg.steve.ocpp.task.ClearCacheTask;
 import de.rwth.idsg.steve.repository.TaskStore;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
 import ocpp.cp._2015._10.ClearCacheStatus;
 import org.jooq.DSLContext;
@@ -107,7 +105,7 @@ public class TaskStoreImplIT extends AbstractRepositoryITBase {
 
     private static de.rwth.idsg.steve.ocpp.CommunicationTask task(boolean finished) {
         var params = new MultipleChargePointSelect();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_16_JSON, "station")));
+        params.setChargeBoxIdList(List.of("station"));
         var task = new ClearCacheTask(params);
         if (finished) {
             task.success("station", ClearCacheStatus.ACCEPTED);

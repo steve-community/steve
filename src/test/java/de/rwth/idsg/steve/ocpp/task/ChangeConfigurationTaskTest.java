@@ -18,8 +18,6 @@
  */
 package de.rwth.idsg.steve.ocpp.task;
 
-import de.rwth.idsg.steve.ocpp.OcppProtocol;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.service.ChargePointService;
 import de.rwth.idsg.steve.web.dto.ocpp.ChangeConfigurationParams;
 import de.rwth.idsg.steve.web.dto.ocpp.ChangeConfigurationParams.ConfigurationKeyType;
@@ -104,7 +102,7 @@ public class ChangeConfigurationTaskTest {
     private static ChargePointService handleResponse(ConfigurationKeyEnum key, String value,
                                                      ConfigurationStatus status) throws Exception {
         var params = new ChangeConfigurationParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(OcppProtocol.V_16_JSON, CHARGE_BOX_ID)));
+        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
         params.setConfKey(key.name());
         params.setValue(value);
 

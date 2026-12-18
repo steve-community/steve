@@ -19,7 +19,6 @@
 package de.rwth.idsg.steve.ocpp.task;
 
 import de.rwth.idsg.steve.ocpp.OcppProtocol;
-import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.UpdateFirmwareParams;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,9 +38,9 @@ public class UpdateFirmwareTaskTest {
     @EnumSource
     @SuppressWarnings("unchecked")
     public void testSuccess(OcppProtocol protocol) {
-        var task = createTask(protocol);
+        var task = createTask();
 
-        task.getHandler(CHARGE_BOX_ID).handleResponse(Mockito.mock(Response.class));
+        task.getHandler(protocol.getVersion(), CHARGE_BOX_ID).handleResponse(Mockito.mock(Response.class));
 
         var result = task.getResultMap().get(CHARGE_BOX_ID);
         Assertions.assertEquals("OK", result.getResponse());
@@ -57,12 +56,12 @@ public class UpdateFirmwareTaskTest {
     @EnumSource
     @SuppressWarnings("unchecked")
     public void testFailure(OcppProtocol protocol) throws Exception {
-        var task = createTask(protocol);
+        var task = createTask();
         var exception = new ExecutionException(new ConnectException("Connection refused"));
 
         var response = Mockito.mock(Response.class);
         Mockito.when(response.get()).thenThrow(exception);
-        task.getHandler(CHARGE_BOX_ID).handleResponse(response);
+        task.getHandler(protocol.getVersion(), CHARGE_BOX_ID).handleResponse(response);
 
         var result = task.getResultMap().get(CHARGE_BOX_ID);
         Assertions.assertNull(result.getResponse());
@@ -70,9 +69,9 @@ public class UpdateFirmwareTaskTest {
         Assertions.assertTrue(task.isFinished());
     }
 
-    private static UpdateFirmwareTask createTask(OcppProtocol protocol) {
+    private static UpdateFirmwareTask createTask() {
         var params = new UpdateFirmwareParams();
-        params.setChargePointSelectList(List.of(new ChargePointSelect(protocol, CHARGE_BOX_ID)));
+        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
         return new UpdateFirmwareTask(params);
     }
 }

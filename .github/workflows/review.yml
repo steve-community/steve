@@ -18,7 +18,7 @@ jobs:
       # restore-only: the full cache is written by the build job in main.yml.
       # Saving here would store an almost-empty repository under the shared key.
       - name: Restore Maven repository
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.m2/repository

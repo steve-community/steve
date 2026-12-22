@@ -123,6 +123,49 @@ public class TransactionServiceTest {
         Assertions.assertEquals(t2, last.getValueTimestamp());
     }
 
+    /**
+     * start_value is a nullable VARCHAR column, and hand-imported CSV data (import by column
+     * names) can leave it null or carry junk. The manual stop must not fail on such a
+     * transaction, just because the start value cannot serve as a lower bound for the readings.
+     */
+    @Test
+    public void findLast_toleratesNullStartValue() {
+        // given
+        DateTime t1 = START_TIMESTAMP.plusMinutes(1);
+        Transaction tx = transactionBuilder().startValue(null).build();
+
+        // when
+        var last = TransactionService.findLastMeterValue(List.of(meterValue("1200", t1)), tx);
+
+        // then
+        Assertions.assertNotNull(last);
+        Assertions.assertEquals("1200", last.getValue());
+        Assertions.assertEquals(t1, last.getValueTimestamp());
+    }
+
+    @Test
+    public void findLast_toleratesNonNumericStartValue() {
+        // given
+        DateTime t1 = START_TIMESTAMP.plusMinutes(1);
+        Transaction tx = transactionBuilder().startValue("N/A").build();
+
+        // when
+        var last = TransactionService.findLastMeterValue(List.of(meterValue("1200", t1)), tx);
+
+        // then
+        Assertions.assertNotNull(last);
+        Assertions.assertEquals("1200", last.getValue());
+    }
+
+    @Test
+    public void findLast_returnsNullWithoutExceptionForNullStartValueAndNoValues() {
+        // given
+        Transaction tx = transactionBuilder().startValue(null).build();
+
+        // when / then
+        Assertions.assertNull(TransactionService.findLastMeterValue(List.of(), tx));
+    }
+
     @Test
     public void getDetails_signedMeterDataOnlyIfRequested() throws Exception {
         var signedValue = TransactionMeterValue.builder()
@@ -283,12 +326,15 @@ public class TransactionServiceTest {
     }
 
     private static Transaction transactionDetails() {
+        return transactionBuilder().build();
+    }
+
+    private static Transaction.TransactionBuilder transactionBuilder() {
         return Transaction.builder()
             .id(TRANSACTION_PK)
             .chargeBoxId("charge-box")
             .startValue(START_VALUE)
-            .startTimestamp(START_TIMESTAMP)
-            .build();
+            .startTimestamp(START_TIMESTAMP);
     }
 
     private static TransactionMeterValue meterValue(String value, DateTime timestamp) {

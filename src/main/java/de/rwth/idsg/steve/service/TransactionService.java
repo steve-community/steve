@@ -258,10 +258,13 @@ public class TransactionService {
             .sorted(Comparator.comparing(TransactionMeterValue::getValueTimestamp))
             .toList();
 
-        TransactionMeterValue v = findLastMeterValueFromMonotonicStreak(
-            treatedValues,
-            Double.parseDouble(thisTx.getStartValue())
-        );
+        // start_value is a nullable VARCHAR column, and hand-imported CSV data can carry values
+        // that do not parse as a number. The manual stop must not fail on such a transaction: we
+        // just cannot use the start value as a lower bound for the readings.
+        Double startValueWh = tryParseDouble(thisTx.getStartValue());
+        double lowerBound = (startValueWh == null) ? Double.NEGATIVE_INFINITY : startValueWh;
+
+        TransactionMeterValue v = findLastMeterValueFromMonotonicStreak(treatedValues, lowerBound);
 
         // if the list of values is empty, we fall to this case, as well.
         if (v == null) {
@@ -316,6 +319,15 @@ public class TransactionService {
         return UnitOfMeasure.K_WH.value().equals(meterValue.getUnit())
             ? kWhStringToWhDouble(meterValue.getValue())
             : Double.parseDouble(meterValue.getValue());
+    }
+
+    @Nullable
+    private static Double tryParseDouble(String value) {
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException | NullPointerException e) {
+            return null;
+        }
     }
 
     @Builder

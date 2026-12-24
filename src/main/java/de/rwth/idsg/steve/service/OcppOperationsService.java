@@ -244,8 +244,13 @@ public class OcppOperationsService {
             return;
         }
 
-        List<String> idTagListFromDB = ocppTagService.getIdTags(idTagList);
-        if (idTagList.size() != idTagListFromDB.size()) {
+        // The database returns one row per tag. Duplicates in the request are redundant, not
+        // unknown: compare against the deduplicated list, or every duplicated tag would falsely
+        // fail this check.
+        List<String> distinctIdTags = idTagList.stream().distinct().toList();
+
+        List<String> idTagListFromDB = ocppTagService.getIdTags(distinctIdTags);
+        if (distinctIdTags.size() != idTagListFromDB.size()) {
             throw new SteveException.BadRequest("Some OCPP Tags are unknown. Cannot continue with this operation.");
         }
     }

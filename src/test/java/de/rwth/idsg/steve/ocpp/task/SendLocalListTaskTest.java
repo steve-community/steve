@@ -37,6 +37,27 @@ import java.util.List;
 public class SendLocalListTaskTest {
 
     @Test
+    public void testOcpp16DifferentialDuplicatesNeverReachTheWire() {
+        var params = differentialParams();
+        params.setDeleteList(List.of("dup-tag", "dup-tag", "other-tag"));
+        params.setAddUpdateList(List.of("kept-tag", "kept-tag"));
+
+        var ocppTagService = Mockito.mock(OcppTagService.class);
+        Mockito.when(ocppTagService.getAuthData(Mockito.anyList()))
+               .thenReturn(List.of(new AuthorizationData().withIdTag("kept-tag")));
+
+        var request = new SendLocalListTask(params, ocppTagService).getOcpp16Request();
+
+        // the station must see each tag exactly once
+        var idTags = request.getLocalAuthorizationList().stream()
+                            .map(AuthorizationData::getIdTag)
+                            .toList();
+        Assertions.assertEquals(List.of("dup-tag", "other-tag", "kept-tag"), idTags);
+        // and the add/update lookup must run on the deduplicated input
+        Mockito.verify(ocppTagService).getAuthData(List.of("kept-tag"));
+    }
+
+    @Test
     public void testOcpp15DifferentialDelete() {
         var params = differentialParams();
         params.setDeleteList(List.of("deleted-tag"));

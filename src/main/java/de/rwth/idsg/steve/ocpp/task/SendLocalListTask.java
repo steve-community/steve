@@ -98,17 +98,23 @@ public class SendLocalListTask extends Ocpp15AndAboveTask<SendLocalListParams, U
     // -------------------------------------------------------------------------
 
     private ocpp.cp._2015._10.SendLocalListRequest createOcpp16Request(OcppTagService ocppTagService) {
+        // Deduplicate the user input at the boundary before anything is built
+        // from it: the delete list goes on the wire verbatim, so a duplicated
+        // tag would be sent to the station twice.
+        List<String> deleteTags = params.getDeleteList().stream().distinct().toList();
+        List<String> addUpdateTags = params.getAddUpdateList().stream().distinct().toList();
+
         // DIFFERENTIAL update
         if (params.getUpdateType() == ocpp.cp._2015._10.UpdateType.DIFFERENTIAL) {
             List<ocpp.cp._2015._10.AuthorizationData> auths = new ArrayList<>();
 
             // Step 1: For the idTags to be deleted, insert only the idTag
-            for (String idTag : params.getDeleteList()) {
+            for (String idTag : deleteTags) {
                 auths.add(new ocpp.cp._2015._10.AuthorizationData().withIdTag(idTag));
             }
 
             // Step 2: For the idTags to be added or updated, insert them with their IdTagInfos
-            auths.addAll(ocppTagService.getAuthData(params.getAddUpdateList()));
+            auths.addAll(ocppTagService.getAuthData(addUpdateTags));
 
             return new ocpp.cp._2015._10.SendLocalListRequest()
                     .withListVersion(params.getListVersion())

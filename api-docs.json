@@ -31,6 +31,10 @@
 		{
 			"description": "Operations related to managing Ocpp Tags.\nAn Ocpp Tag is the identifier of the actor that interacts with the charge box.\nIt can be used for authorization, but also to start and stop charging sessions.\nAn RFID card is an example of an Ocpp Tag.\n",
 			"name": "ocpp-tag-controller"
+		},
+		{
+			"description": "Administrative operations for manager and API login accounts",
+			"name": "web-user-controller"
 		}
 	],
 	"paths": {
@@ -3153,6 +3157,452 @@
 					"transaction-controller"
 				]
 			}
+		},
+		"/api/v1/webUsers": {
+			"get": {
+				"operationId": "listWebUsers",
+				"parameters": [
+					{
+						"description": "Exclusive account ID cursor. Use nextAfter from the previous page.",
+						"in": "query",
+						"name": "after",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"format": "int32",
+							"default": 0
+						}
+					},
+					{
+						"description": "Page size, from 1 to 100.",
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"format": "int32",
+							"default": 50
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebUserPage"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "List manager and API accounts in ascending account ID order",
+				"tags": [
+					"web-user-controller"
+				]
+			},
+			"post": {
+				"operationId": "createWebUser",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WebUserCreate"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebUserOverview"
+								}
+							}
+						},
+						"description": "Created"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "Create a manager or API account",
+				"tags": [
+					"web-user-controller"
+				]
+			}
+		},
+		"/api/v1/webUsers/{webUserPk}": {
+			"delete": {
+				"operationId": "deleteWebUser",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "webUserPk",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"format": "int32"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "Delete a manager or API account",
+				"tags": [
+					"web-user-controller"
+				]
+			},
+			"get": {
+				"operationId": "getWebUser",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "webUserPk",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"format": "int32"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebUserOverview"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "Get a manager or API account",
+				"tags": [
+					"web-user-controller"
+				]
+			},
+			"put": {
+				"description": "Requires an API password when enabling API access for the first time or after revocation.\nDisabling API access removes the API credential. Disabling the account denies subsequent API requests.\nExisting manager browser sessions are not invalidated.\n",
+				"operationId": "updateWebUser",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "webUserPk",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"format": "int32"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WebUserUpdate"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebUserOverview"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "Update account status, API access and authorities",
+				"tags": [
+					"web-user-controller"
+				]
+			}
+		},
+		"/api/v1/webUsers/{webUserPk}/password": {
+			"post": {
+				"description": "Provide a manager password, an API password, or both. An API password can be rotated when API access\nis enabled. Existing manager browser sessions are not invalidated.\n",
+				"operationId": "rotateWebUserPassword",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "webUserPk",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"format": "int32"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WebUserRotatePassword"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"400": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"404": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Unprocessable Content"
+					},
+					"500": {
+						"content": {
+							"*/*": {
+								"schema": {
+									"$ref": "#/components/schemas/ApiErrorResponse"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"summary": "Rotate manager or API passwords",
+				"tags": [
+					"web-user-controller"
+				]
+			}
 		}
 	},
 	"components": {
@@ -6100,6 +6550,121 @@
 						}
 					}
 				}
+			},
+			"WebUserCreate": {
+				"type": "object",
+				"properties": {
+					"apiAccess": {
+						"type": "boolean"
+					},
+					"apiPassword": {
+						"type": "string",
+						"writeOnly": true
+					},
+					"authorities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"uniqueItems": true
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"password": {
+						"type": "string",
+						"writeOnly": true
+					},
+					"username": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"apiAccess",
+					"enabled"
+				]
+			},
+			"WebUserOverview": {
+				"type": "object",
+				"properties": {
+					"apiAccess": {
+						"type": "boolean"
+					},
+					"authorities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"id": {
+						"type": "integer",
+						"format": "int32"
+					},
+					"username": {
+						"type": "string"
+					}
+				}
+			},
+			"WebUserPage": {
+				"type": "object",
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/WebUserOverview"
+						}
+					},
+					"nextAfter": {
+						"type": [
+							"integer",
+							"null"
+						],
+						"format": "int32",
+						"description": "Pass this value as after for the next page. Null on the last page."
+					}
+				}
+			},
+			"WebUserRotatePassword": {
+				"type": "object",
+				"properties": {
+					"apiPassword": {
+						"type": "string",
+						"writeOnly": true
+					},
+					"password": {
+						"type": "string",
+						"writeOnly": true
+					}
+				}
+			},
+			"WebUserUpdate": {
+				"type": "object",
+				"properties": {
+					"apiAccess": {
+						"type": "boolean"
+					},
+					"apiPassword": {
+						"type": "string",
+						"writeOnly": true
+					},
+					"authorities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"uniqueItems": true
+					},
+					"enabled": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"apiAccess",
+					"enabled"
+				]
 			}
 		},
 		"securitySchemes": {

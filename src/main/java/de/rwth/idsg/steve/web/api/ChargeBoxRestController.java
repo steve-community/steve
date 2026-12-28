@@ -28,6 +28,7 @@ import de.rwth.idsg.steve.web.dto.ChargeBoxUpdateRequest;
 import de.rwth.idsg.steve.web.dto.ChargePointFormForCreate;
 import de.rwth.idsg.steve.web.dto.ChargePointFormForUpdate;
 import de.rwth.idsg.steve.web.dto.ChargePointQueryForm;
+import de.rwth.idsg.steve.web.dto.ChargePointQueryForm.ChargeBoxIdMatchType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -126,7 +127,7 @@ public class ChargeBoxRestController {
         if (ocppVersion != null) params.setOcppVersion(OcppVersion.fromValue(ocppVersion));
         if (heartbeatPeriod != null) params.setHeartbeatPeriod(heartbeatPeriod);
 
-        return ChargeBoxOverview.toOverviewList(chargePointService.getOverview(params));
+        return ChargeBoxOverview.toOverviewList(chargePointService.getOverview(params, ChargeBoxIdMatchType.PatternMatchLike));
     }
 
     @Operation(
@@ -254,7 +255,7 @@ public class ChargeBoxRestController {
     private ChargeBoxOverview fetchDetailsByChargeBoxId(String chargeBoxId) {
         ChargePointQueryForm q = new ChargePointQueryForm();
         q.setChargeBoxId(chargeBoxId);
-        List<ChargePoint.Overview> results = chargePointService.getOverview(q);
+        List<ChargePoint.Overview> results = chargePointService.getOverview(q, ChargeBoxIdMatchType.Exact);
 
         if (results.isEmpty()) {
             log.warn("Could not find newly created charge box with chargeBoxId={}", chargeBoxId);

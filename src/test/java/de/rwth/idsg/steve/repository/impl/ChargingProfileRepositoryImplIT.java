@@ -19,10 +19,12 @@
 package de.rwth.idsg.steve.repository.impl;
 
 import de.rwth.idsg.steve.repository.ChargingProfileRepository;
+import de.rwth.idsg.steve.utils.mapper.ChargingProfileDetailsMapper;
 import de.rwth.idsg.steve.web.dto.ChargingProfileForm;
 import de.rwth.idsg.steve.web.dto.ChargingProfileAssignmentQueryForm;
 import de.rwth.idsg.steve.web.dto.ChargingProfileQueryForm;
 import ocpp.cp._2015._10.ChargingProfilePurposeType;
+import org.joda.time.DateTime;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +133,21 @@ public class ChargingProfileRepositoryImplIT extends AbstractRepositoryITBase {
     public void add() {
         Integer profilePk = assertNoDatabaseException(() -> repository.add(chargingProfileForm()));
         Assertions.assertNotNull(profilePk);
+    }
+
+    @Test
+    public void startScheduleIsSentToTheChargePointAsSaved() {
+        var start = DateTime.parse("2026-12-28T09:13:00.000Z");
+        var form = chargingProfileForm();
+        form.setStartSchedule(start);
+        Integer withStart = repository.add(form);
+        Integer withoutStart = repository.add(chargingProfileForm());
+
+        var sent = ChargingProfileDetailsMapper.mapToOcpp(repository.getDetails(withStart), null);
+        Assertions.assertEquals(start.getMillis(), sent.getChargingSchedule().getStartSchedule().getMillis());
+
+        var sentWithout = ChargingProfileDetailsMapper.mapToOcpp(repository.getDetails(withoutStart), null);
+        Assertions.assertNull(sentWithout.getChargingSchedule().getStartSchedule());
     }
 
     @Test

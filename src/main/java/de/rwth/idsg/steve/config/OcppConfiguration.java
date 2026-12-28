@@ -31,11 +31,13 @@ import de.rwth.idsg.steve.service.CertificateSigningServiceDisabled;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.cxf.Bus;
+import org.apache.cxf.attachment.AttachmentDeserializer;
 import org.apache.cxf.feature.Feature;
 import org.apache.cxf.interceptor.Interceptor;
 import org.apache.cxf.jaxws.EndpointImpl;
 import org.apache.cxf.message.Message;
 import org.apache.cxf.phase.Phase;
+import org.apache.cxf.staxutils.StaxUtils;
 import org.apache.cxf.validation.BeanValidationInInterceptor;
 import org.apache.cxf.validation.BeanValidationOutInterceptor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -46,6 +48,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Configuration and beans related to OCPP.
@@ -120,10 +123,26 @@ public class OcppConfiguration {
                                         List<Interceptor<? extends Message>> interceptors,
                                         List<? extends Feature> features) {
         EndpointImpl endpoint = new EndpointImpl(bus, serviceBean);
+        endpoint.getProperties().putAll(soapLimits());
         endpoint.getInInterceptors().addAll(interceptors);
         endpoint.getFeatures().addAll(features);
         endpoint.publish(address);
         return endpoint;
+    }
+
+    /**
+     * The defaults of CXF are too generous for OCPP messages: 256M characters, and 50 attachments with 50 MB each.
+     * We use the same message size as for JSON.
+     *
+     * OCPP does not use attachments. But, CXF checks their limits only after the request is processed, while writing the
+     * response. We still tolerate one, because otherwise the station would not get a response to a processed request.
+     */
+    private static Map<String, Object> soapLimits() {
+        return Map.of(
+            StaxUtils.MAX_XML_CHARACTERS, (long) WebSocketConfiguration.MAX_MSG_SIZE,
+            AttachmentDeserializer.ATTACHMENT_MAX_SIZE, (long) WebSocketConfiguration.MAX_MSG_SIZE,
+            AttachmentDeserializer.ATTACHMENT_MAX_COUNT, 1
+        );
     }
 
     // -------------------------------------------------------------------------

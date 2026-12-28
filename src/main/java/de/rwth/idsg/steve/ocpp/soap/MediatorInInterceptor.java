@@ -62,11 +62,13 @@ public class MediatorInInterceptor extends AbstractPhaseInterceptor<SoapMessage>
             // Create a buffered stream so that we get back the original stream after scanning
             InputStream is = message.getContent(InputStream.class);
             BufferedInputStream bis = new BufferedInputStream(is);
-            bis.mark(bis.available());
+            // No need for a read limit here: the reader below stops at StaxUtils.MAX_XML_CHARACTERS, and the buffer only
+            // grows as far as we actually read. Do not use available(): it is just the part that already arrived.
+            bis.mark(Integer.MAX_VALUE);
             message.setContent(InputStream.class, bis);
 
             String encoding = (String) message.get(Message.ENCODING);
-            XMLStreamReader reader = StaxUtils.createXMLStreamReader(bis, encoding);
+            XMLStreamReader reader = StaxUtils.configureReader(StaxUtils.createXMLStreamReader(bis, encoding), message);
             DepthXMLStreamReader xmlReader = new DepthXMLStreamReader(reader);
 
             if (xmlReader.nextTag() == XMLStreamConstants.START_ELEMENT) {

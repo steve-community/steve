@@ -30,6 +30,7 @@ import ocpp.cp._2015._10.ChargingProfileKindType;
 import ocpp.cp._2015._10.ChargingProfilePurposeType;
 import ocpp.cp._2015._10.ChargingRateUnitType;
 import ocpp.cp._2015._10.RecurrencyKindType;
+import org.joda.time.DateTime;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -74,7 +75,12 @@ public record ChargingProfileCreateRequest(
 
         @NotEmpty(message = "At least one schedule period is required")
         @Schema(description = "List of schedule periods defining power limits over time")
-        List<@Valid SchedulePeriodRequest> schedulePeriods
+        List<@Valid SchedulePeriodRequest> schedulePeriods,
+
+        @Schema(description = "Optional start of the schedule, ISO 8601 date/time with timezone. "
+                + "Some charge points reject an ABSOLUTE profile without it.",
+                example = "2026-12-28T09:13:00.000Z")
+        DateTime startSchedule
 ) {
     public record SchedulePeriodRequest(
 
@@ -108,6 +114,7 @@ public record ChargingProfileCreateRequest(
         form.setRecurrencyKind(recurrencyKind);
         form.setChargingRateUnit(chargingRateUnit);
         form.setMinChargingRate(minChargingRate);
+        form.setStartSchedule(startSchedule);
 
         if (schedulePeriods != null) {
             List<ChargingProfileForm.SchedulePeriod> periods = schedulePeriods.stream()

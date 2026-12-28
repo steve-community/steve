@@ -59,7 +59,8 @@ import static org.apache.cxf.ws.addressing.JAXWSAConstants.ADDRESSING_PROPERTIES
  * SOAP would be a way around the checks that {@link OcppWebSocketHandshakeHandler} does for the same station.
  * <p>
  * 2. Intercepts incoming OCPP messages to update the endpoint address ("From" field of the WS-A header) in DB. We send
- * our requests to this address, so only an http(s) address of a station with registration status Accepted is saved.
+ * our requests to this address, so only an http(s) address of a station with registration status Accepted or Pending is
+ * saved. These are the stations we allow operations for. A Pending station sends only BootNotifications.
  * And the absence of the field is not a deal breaker anymore. But, as a side effect, the user will not be able
  * to send commands to the charging station, since the DB call to list the charge points will filter it out. See
  * {@link ChargePointRepositoryImpl#getChargePointSelect(OcppProtocol, java.util.List, java.util.List)}.
@@ -134,7 +135,8 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
             throw createAuthFault(opName);
         }
 
-        boolean isAccepted = registration.registrationStatus() == RegistrationStatus.ACCEPTED;
+        var status = registration.registrationStatus();
+        var isAccepted = status == RegistrationStatus.ACCEPTED;
         if (!isAccepted && !isBoot) {
             throw createAuthFault(opName);
         }
@@ -142,7 +144,8 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         // -------------------------------------------------------------------------
         // 2. update endpoint
         // -------------------------------------------------------------------------
-        String endpointAddress = isAccepted ? getEndpointAddress(message, chargeBoxIdFromDB) : null;
+        var mayReceiveRequests = isAccepted || status == RegistrationStatus.PENDING;
+        String endpointAddress = mayReceiveRequests ? getEndpointAddress(message, chargeBoxIdFromDB) : null;
         if (endpointAddress != null) {
             taskExecutor.execute(() -> {
                 try {

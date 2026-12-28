@@ -179,10 +179,21 @@ public class SoapRequestValidationTest {
         Mockito.verifyNoInteractions(ocppServerRepository);
     }
 
-    @ParameterizedTest
-    @EnumSource(value = RegistrationStatus.class, names = "ACCEPTED", mode = EnumSource.Mode.EXCLUDE)
-    public void testEndpointAddressOfNotAcceptedStation(RegistrationStatus status) throws Exception {
-        Mockito.when(registration.registrationStatus()).thenReturn(status);
+    /**
+     * We can send requests to a Pending station as well, but its BootNotification is the only message with the address.
+     */
+    @Test
+    public void testEndpointAddressOfPendingStation() throws Exception {
+        Mockito.when(registration.registrationStatus()).thenReturn(RegistrationStatus.PENDING);
+
+        assertRejected(sendStatusNotification(OcppVersion.V_16, VALID_STATUS), "SecurityError");
+        assertBootProcessed(sendBootNotification("http://station.example/ocpp"));
+        Mockito.verify(ocppServerRepository).updateEndpointAddress(CHARGE_BOX_ID, "http://station.example/ocpp");
+    }
+
+    @Test
+    public void testEndpointAddressOfRejectedStation() throws Exception {
+        Mockito.when(registration.registrationStatus()).thenReturn(RegistrationStatus.REJECTED);
 
         assertBootProcessed(sendBootNotification("http://station.example/ocpp"));
         Mockito.verifyNoInteractions(ocppServerRepository);

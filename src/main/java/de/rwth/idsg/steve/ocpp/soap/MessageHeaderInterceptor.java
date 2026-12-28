@@ -145,7 +145,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
         // 2. update endpoint
         // -------------------------------------------------------------------------
         var mayReceiveRequests = isAccepted || status == RegistrationStatus.PENDING;
-        String endpointAddress = mayReceiveRequests ? getEndpointAddress(message, chargeBoxIdFromDB) : null;
+        var endpointAddress = mayReceiveRequests ? getEndpointAddress(message, chargeBoxIdFromDB) : null;
         if (endpointAddress != null) {
             taskExecutor.execute(() -> {
                 try {
@@ -166,10 +166,10 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
     }
 
     private static String getChargeBoxId(Message message) {
-        MessageContentsList lst = MessageContentsList.getContentsList(message);
+        var lst = MessageContentsList.getContentsList(message);
         if (lst != null) {
-            MessageInfo mi = (MessageInfo) message.get("org.apache.cxf.service.model.MessageInfo");
-            for (MessagePartInfo mpi : mi.getMessageParts()) {
+            var mi = (MessageInfo) message.get("org.apache.cxf.service.model.MessageInfo");
+            for (var mpi : mi.getMessageParts()) {
                 if (CHARGEBOX_ID_HEADER.equals(mpi.getName().getLocalPart())) {
                     return (String) lst.get(mpi);
                 }
@@ -180,9 +180,9 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
     }
 
     private static void setChargeBoxId(Message message, String chargeBoxId) {
-        MessageContentsList lst = MessageContentsList.getContentsList(message);
-        MessageInfo mi = (MessageInfo) message.get("org.apache.cxf.service.model.MessageInfo");
-        for (MessagePartInfo mpi : mi.getMessageParts()) {
+        var lst = MessageContentsList.getContentsList(message);
+        var mi = (MessageInfo) message.get("org.apache.cxf.service.model.MessageInfo");
+        for (var mpi : mi.getMessageParts()) {
             if (CHARGEBOX_ID_HEADER.equals(mpi.getName().getLocalPart())) {
                 lst.put(mpi, chargeBoxId);
             }
@@ -217,7 +217,7 @@ public class MessageHeaderInterceptor extends AbstractPhaseInterceptor<Message> 
 
     private static boolean isHttpAddress(String address) {
         try {
-            URI uri = new URI(address);
+            var uri = new URI(address);
             boolean isHttp = "http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme());
             // not getHost(), because it is null for host names with an underscore
             return isHttp && uri.getRawAuthority() != null;

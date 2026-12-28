@@ -309,7 +309,7 @@ public class SoapRequestValidationTest {
      * Only a small part of the message is available at once, as it is the case with network packets.
      */
     private static class SlowInputStream extends DelegatingServletInputStream {
-        private static final int PACKET_SIZE = 1400;
+        private static final int PACKET_SIZE = 1_400;
 
         SlowInputStream(byte[] content) {
             super(new ByteArrayInputStream(content));

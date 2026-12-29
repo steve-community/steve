@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public class OcppOperationsServiceTest {
@@ -55,7 +56,7 @@ public class OcppOperationsServiceTest {
     @Test
     public void sendLocalList_duplicateIdTagsInDeleteList_areAccepted() throws Exception {
         // the DB lookup is case-insensitive and returns one row per existing tag
-        Mockito.when(ocppTagService.getIdTags(Mockito.anyList())).thenReturn(List.of("A"));
+        Mockito.when(ocppTagService.getIdTags(Mockito.anyCollection())).thenReturn(List.of("A"));
 
         // simulate the station answering, so that the callback latch counts down immediately
         Mockito.when(chargePointServiceClient.sendLocalList(Mockito.any(), Mockito.any()))
@@ -69,7 +70,7 @@ public class OcppOperationsServiceTest {
         params.setChargeBoxIdList(List.of("CP"));
         params.setListVersion(2);
         params.setUpdateType(UpdateType.DIFFERENTIAL);
-        params.setDeleteList(List.of("A", "A"));
+        params.setDeleteList(new LinkedHashSet<>(List.of("A", "A")));
 
         RestCallback<UpdateStatus> response = createService().sendLocalList(params);
 
@@ -81,13 +82,13 @@ public class OcppOperationsServiceTest {
     @Test
     public void sendLocalList_unknownIdTag_isStillRejected() {
         // the DB lookup finds only one of the two requested tags
-        Mockito.when(ocppTagService.getIdTags(Mockito.anyList())).thenReturn(List.of("A"));
+        Mockito.when(ocppTagService.getIdTags(Mockito.anyCollection())).thenReturn(List.of("A"));
 
         SendLocalListParams params = new SendLocalListParams();
         params.setChargeBoxIdList(List.of("CP"));
         params.setListVersion(2);
         params.setUpdateType(UpdateType.DIFFERENTIAL);
-        params.setDeleteList(List.of("A", "B"));
+        params.setDeleteList(new LinkedHashSet<>(List.of("A", "B")));
 
         Assertions.assertThrows(
             SteveException.BadRequest.class,

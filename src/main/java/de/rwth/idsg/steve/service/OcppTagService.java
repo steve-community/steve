@@ -36,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -78,7 +79,7 @@ public class OcppTagService {
         return ocppTagRepository.getIdTags();
     }
 
-    public List<String> getIdTags(List<String> idTagList) {
+    public List<String> getIdTags(Collection<String> idTagList) {
         return ocppTagRepository.getIdTags(idTagList);
     }
 
@@ -128,7 +129,7 @@ public class OcppTagService {
         return ocppTagRepository.getRecords().map(record -> mapToAuthorizationData(record, nowDt));
     }
 
-    public List<AuthorizationData> getAuthData(List<String> idTagList) {
+    public List<AuthorizationData> getAuthData(Collection<String> idTagList) {
         DateTime nowDt = DateTime.now();
         return ocppTagRepository.getRecords(idTagList).map(record -> mapToAuthorizationData(record, nowDt));
     }

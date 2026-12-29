@@ -26,9 +26,9 @@ import ocpp.cp._2015._10.UpdateType;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -52,10 +52,10 @@ public class SendLocalListParams extends MultipleChargePointSelect {
     private Boolean sendEmptyListWhenFull = Boolean.FALSE;
 
     @Schema(description = "User ID Tags to be deleted")
-    private List<String> deleteList;
+    private SequencedSet<String> deleteList;
 
     @Schema(description = "User ID Tags to be added or updated")
-    private List<String> addUpdateList;
+    private SequencedSet<String> addUpdateList;
 
     @JsonIgnore
     @AssertTrue(message = "When Update Type is DIFFERENTIAL, either Add/Update or Delete list should not be empty")
@@ -69,16 +69,16 @@ public class SendLocalListParams extends MultipleChargePointSelect {
         return Collections.disjoint(getDeleteList(), getAddUpdateList());
     }
 
-    public List<String> getDeleteList() {
+    public SequencedSet<String> getDeleteList() {
         if (deleteList == null) {
-            deleteList = new ArrayList<>();
+            deleteList = new LinkedHashSet<>();
         }
         return deleteList;
     }
 
-    public List<String> getAddUpdateList() {
+    public SequencedSet<String> getAddUpdateList() {
         if (addUpdateList == null) {
-            addUpdateList = new ArrayList<>();
+            addUpdateList = new LinkedHashSet<>();
         }
         return addUpdateList;
     }

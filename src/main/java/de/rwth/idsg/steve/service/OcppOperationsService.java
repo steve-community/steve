@@ -81,6 +81,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.SequencedSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.BiFunction;
 
@@ -239,18 +240,14 @@ public class OcppOperationsService {
     // -------------------------------------------------------------------------
 
 
-    private void validateIdTags(List<String> idTagList) {
+    private void validateIdTags(SequencedSet<String> idTagList) {
         if (CollectionUtils.isEmpty(idTagList)) {
             return;
         }
 
-        // The database returns one row per tag. Duplicates in the request are redundant, not
-        // unknown: compare against the deduplicated list, or every duplicated tag would falsely
-        // fail this check.
-        List<String> distinctIdTags = idTagList.stream().distinct().toList();
-
-        List<String> idTagListFromDB = ocppTagService.getIdTags(distinctIdTags);
-        if (distinctIdTags.size() != idTagListFromDB.size()) {
+        // The database returns one row per tag. Comparing the sizes is only correct because the input has no duplicates.
+        List<String> idTagListFromDB = ocppTagService.getIdTags(idTagList);
+        if (idTagList.size() != idTagListFromDB.size()) {
             throw new SteveException.BadRequest("Some OCPP Tags are unknown. Cannot continue with this operation.");
         }
     }

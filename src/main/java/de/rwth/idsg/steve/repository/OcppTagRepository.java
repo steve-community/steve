@@ -38,13 +38,13 @@ public interface OcppTagRepository {
     @Nullable OcppTag.OcppTagDetails getDetails(int ocppTagPk);
 
     Result<OcppTagActivityRecord> getRecords();
-    Result<OcppTagActivityRecord> getRecords(List<String> idTagList);
+    Result<OcppTagActivityRecord> getRecords(Collection<String> idTagList);
 
     OcppTagActivityRecord getRecord(String idTag);
     OcppTagActivityRecord getRecord(int ocppTagPk);
 
     List<String> getIdTags();
-    List<String> getIdTags(List<String> idTagList);
+    List<String> getIdTags(Collection<String> idTagList);
     List<String> getIdTagsWithoutUser();
     List<String> getActiveIdTags();
 

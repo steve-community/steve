@@ -153,7 +153,7 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
     }
 
     @Override
-    public Result<OcppTagActivityRecord> getRecords(List<String> idTagList) {
+    public Result<OcppTagActivityRecord> getRecords(Collection<String> idTagList) {
         return ctx.selectFrom(OCPP_TAG_ACTIVITY)
                   .where(OCPP_TAG_ACTIVITY.ID_TAG.in(idTagList))
                   .fetch();
@@ -181,7 +181,7 @@ public class OcppTagRepositoryImpl implements OcppTagRepository {
     }
 
     @Override
-    public List<String> getIdTags(List<String> idTagList) {
+    public List<String> getIdTags(Collection<String> idTagList) {
         if (CollectionUtils.isEmpty(idTagList)) {
             return Collections.emptyList();
         }

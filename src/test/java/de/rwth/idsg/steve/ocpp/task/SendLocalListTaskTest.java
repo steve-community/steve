@@ -30,16 +30,44 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
+import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.xml.ws.Response;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SendLocalListTaskTest {
 
     @Test
+    public void testOcpp16DifferentialDuplicatesNeverReachTheWire() {
+        // as it arrives from the API
+        var params = JsonMapper.shared().readValue("""
+            {
+              "listVersion": 7,
+              "updateType": "DIFFERENTIAL",
+              "deleteList": ["dup-tag", "dup-tag", "other-tag"],
+              "addUpdateList": ["kept-tag", "kept-tag"]
+            }
+            """, SendLocalListParams.class);
+
+        var ocppTagService = Mockito.mock(OcppTagService.class);
+        Mockito.when(ocppTagService.getAuthData(Set.of("kept-tag")))
+               .thenReturn(List.of(new AuthorizationData().withIdTag("kept-tag")));
+
+        var request = new SendLocalListTask(params, ocppTagService).getOcpp16Request();
+
+        // the station must see each tag exactly once
+        var idTags = request.getLocalAuthorizationList().stream()
+                            .map(AuthorizationData::getIdTag)
+                            .toList();
+        Assertions.assertEquals(List.of("dup-tag", "other-tag", "kept-tag"), idTags);
+    }
+
+    @Test
     public void testOcpp15DifferentialDelete() {
         var params = differentialParams();
-        params.setDeleteList(List.of("deleted-tag"));
+        params.setDeleteList(new LinkedHashSet<>(List.of("deleted-tag")));
 
         var request = new SendLocalListTask(params, Mockito.mock(OcppTagService.class)).getOcpp15Request();
 
@@ -64,7 +92,7 @@ public class SendLocalListTaskTest {
                 .withStatus(AuthorizationStatus.BLOCKED));
 
         var params = differentialParams();
-        params.setAddUpdateList(List.of("updated-tag"));
+        params.setAddUpdateList(new LinkedHashSet<>(List.of("updated-tag")));
 
         var ocppTagService = Mockito.mock(OcppTagService.class);
         Mockito.when(ocppTagService.getAuthData(params.getAddUpdateList())).thenReturn(List.of(authData));

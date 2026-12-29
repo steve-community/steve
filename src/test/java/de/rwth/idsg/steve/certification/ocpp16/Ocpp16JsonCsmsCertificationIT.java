@@ -111,6 +111,7 @@ import org.springframework.test.context.ActiveProfiles;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -1124,7 +1125,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         differentialParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
         differentialParams.setListVersion(initialListVersion + 1);
         differentialParams.setUpdateType(UpdateType.DIFFERENTIAL);
-        differentialParams.setAddUpdateList(List.of(differentialIdTag));
+        differentialParams.setAddUpdateList(new LinkedHashSet<>(List.of(differentialIdTag)));
 
         var differentialFuture = supplyAsyncUnchecked(() -> operationsService.sendLocalList(differentialParams));
         chargePoint.expectRequest(

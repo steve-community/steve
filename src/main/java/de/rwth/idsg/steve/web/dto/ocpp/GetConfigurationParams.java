@@ -19,6 +19,8 @@
 package de.rwth.idsg.steve.web.dto.ocpp;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -37,6 +39,8 @@ import static de.rwth.idsg.steve.utils.StringUtils.splitByComma;
 @Getter
 public class GetConfigurationParams extends MultipleChargePointSelect {
 
+    // An explicit null in JSON is the same as a missing list: empty
+    @JsonSetter(nulls = Nulls.SKIP)
     @Schema(
         ref = ConfigurationKeyEnum_Read_Keys,
         description = """
@@ -45,7 +49,7 @@ public class GetConfigurationParams extends MultipleChargePointSelect {
             Therefore, not all possible keys apply to all Ocpp versions.
             """
     )
-    private SequencedSet<String> confKeyList;
+    private SequencedSet<String> confKeyList = new LinkedHashSet<>();
 
     @Schema(description = "Comma separated sequence of Custom Configuration Keys")
     private String commaSeparatedCustomConfKeys;
@@ -55,10 +59,7 @@ public class GetConfigurationParams extends MultipleChargePointSelect {
      */
     @JsonIgnore
     public SequencedSet<String> getAllKeys() {
-        var allKeys = new LinkedHashSet<String>();
-        if (confKeyList != null) {
-            allKeys.addAll(confKeyList);
-        }
+        var allKeys = new LinkedHashSet<>(confKeyList);
         allKeys.addAll(splitByComma(commaSeparatedCustomConfKeys));
         return allKeys;
     }

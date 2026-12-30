@@ -19,6 +19,8 @@
 package de.rwth.idsg.steve.web.dto.ocpp;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -51,11 +53,15 @@ public class SendLocalListParams extends MultipleChargePointSelect {
         """)
     private Boolean sendEmptyListWhenFull = Boolean.FALSE;
 
+    // An explicit null in JSON is the same as a missing list: empty
+    @JsonSetter(nulls = Nulls.SKIP)
     @Schema(description = "User ID Tags to be deleted")
-    private SequencedSet<String> deleteList;
+    private SequencedSet<String> deleteList = new LinkedHashSet<>();
 
+    // An explicit null in JSON is the same as a missing list: empty
+    @JsonSetter(nulls = Nulls.SKIP)
     @Schema(description = "User ID Tags to be added or updated")
-    private SequencedSet<String> addUpdateList;
+    private SequencedSet<String> addUpdateList = new LinkedHashSet<>();
 
     @JsonIgnore
     @AssertTrue(message = "When Update Type is DIFFERENTIAL, either Add/Update or Delete list should not be empty")
@@ -67,19 +73,5 @@ public class SendLocalListParams extends MultipleChargePointSelect {
     @AssertTrue(message = "The Add/Update and Delete lists should have no elements in ocpp")
     public boolean isDisjoint() {
         return Collections.disjoint(getDeleteList(), getAddUpdateList());
-    }
-
-    public SequencedSet<String> getDeleteList() {
-        if (deleteList == null) {
-            deleteList = new LinkedHashSet<>();
-        }
-        return deleteList;
-    }
-
-    public SequencedSet<String> getAddUpdateList() {
-        if (addUpdateList == null) {
-            addUpdateList = new LinkedHashSet<>();
-        }
-        return addUpdateList;
     }
 }

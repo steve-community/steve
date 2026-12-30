@@ -22,6 +22,8 @@ import de.rwth.idsg.steve.ocpp.task.GetConfigurationTask;
 import de.rwth.idsg.steve.service.ChargePointService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.web.bind.WebDataBinder;
@@ -77,12 +79,16 @@ public class GetConfigurationParamsTest {
     /**
      * No keys means: ask for all of them
      */
-    @Test
-    public void missingOrNullKeys_areEmpty() {
-        Assertions.assertTrue(read("{}").getAllKeys().isEmpty());
-        Assertions.assertTrue(read("""
-            { "confKeyList": null, "commaSeparatedCustomConfKeys": null }
-            """).getAllKeys().isEmpty());
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}",
+        "{ \"confKeyList\": null, \"commaSeparatedCustomConfKeys\": null }"
+    })
+    public void missingOrNullKeys_areEmpty(String json) {
+        var params = read(json);
+
+        Assertions.assertTrue(params.getConfKeyList().isEmpty());
+        Assertions.assertTrue(params.getAllKeys().isEmpty());
     }
 
     private static GetConfigurationParams read(String json) {

@@ -29,8 +29,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.List;
-
 /**
  * Created with assistance from GPT-5.3-Codex
  */
@@ -105,7 +103,7 @@ public class TaskStoreImplIT extends AbstractRepositoryITBase {
 
     private static de.rwth.idsg.steve.ocpp.CommunicationTask task(boolean finished) {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station"));
+        params.selectStations("station");
         var task = new ClearCacheTask(params);
         if (finished) {
             task.success("station", ClearCacheStatus.ACCEPTED);

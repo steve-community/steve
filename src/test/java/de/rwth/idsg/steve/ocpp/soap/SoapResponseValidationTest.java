@@ -37,7 +37,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 
 /**
  * Sends requests to a minimal SOAP station to check how its responses are processed.
@@ -115,7 +114,7 @@ public class SoapResponseValidationTest {
 
         var params = new ResetParams();
         params.setResetType(ResetType.SOFT);
-        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
+        params.selectStations(CHARGE_BOX_ID);
 
         var task = new ResetTask(params);
         invoker.reset(cps, task);

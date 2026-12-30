@@ -26,8 +26,8 @@ import lombok.Setter;
 
 import jakarta.validation.constraints.NotEmpty;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -54,13 +54,5 @@ public class MultipleChargePointSelect implements ChargePointSelection {
         minItems = 1
     )
     @NotEmpty(message = "Please select at least 1 charge point")
-    private List<@ChargeBoxId String> chargeBoxIdList = Collections.emptyList();
-
-    /**
-     * Without duplicates, in the order of the selection
-     */
-    @Override
-    public void setChargeBoxIdList(List<String> chargeBoxIdList) {
-        this.chargeBoxIdList = ChargePointSelection.deduplicate(chargeBoxIdList);
-    }
+    private SequencedSet<@ChargeBoxId String> chargeBoxIdList = new LinkedHashSet<>();
 }

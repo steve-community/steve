@@ -384,7 +384,7 @@ public class ChargePointService {
      */
     public List<ChargePointSelect> getChargePoints(OcppVersion version,
                                                    List<RegistrationStatus> inStatusFilter,
-                                                   List<String> chargeBoxIdFilter) {
+                                                   Collection<String> chargeBoxIdFilter) {
         // JSON first: in-memory, no DB access
         var jsonList = getChargePoints(version.toProtocol(OcppTransport.JSON), inStatusFilter, chargeBoxIdFilter);
 
@@ -405,7 +405,7 @@ public class ChargePointService {
 
     public List<ChargePointSelect> getChargePoints(OcppProtocol protocol,
                                                    List<RegistrationStatus> inStatusFilter,
-                                                   List<String> chargeBoxIdFilter) {
+                                                   Collection<String> chargeBoxIdFilter) {
         var version = protocol.getVersion();
         var transport = protocol.getTransport();
 

@@ -23,7 +23,6 @@ import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
 import ocpp.cp._2015._10.ClearCacheStatus;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -137,7 +136,7 @@ public class CommunicationTaskTest {
 
     private static ClearCacheTask createTask(String... chargeBoxIds) {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of(chargeBoxIds));
+        params.selectStations(chargeBoxIds);
         return new ClearCacheTask(params);
     }
 }

@@ -67,7 +67,7 @@ public class OcppOperationsServiceTest {
                });
 
         SendLocalListParams params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of("CP"));
+        params.selectStations("CP");
         params.setListVersion(2);
         params.setUpdateType(UpdateType.DIFFERENTIAL);
         params.setDeleteList(new LinkedHashSet<>(List.of("A", "A")));
@@ -85,7 +85,7 @@ public class OcppOperationsServiceTest {
         Mockito.when(ocppTagService.getIdTags(Mockito.anyCollection())).thenReturn(List.of("A"));
 
         SendLocalListParams params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of("CP"));
+        params.selectStations("CP");
         params.setListVersion(2);
         params.setUpdateType(UpdateType.DIFFERENTIAL);
         params.setDeleteList(new LinkedHashSet<>(List.of("A", "B")));

@@ -154,7 +154,7 @@ public class Ocpp16JsonCsmsCertification_TLS_IT extends AbstractOcpp16JsonCsms {
         // 1-2) Trigger SignChargePointCertificate
         {
             var params = new ExtendedTriggerMessageParams();
-            params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            params.selectStations(REGISTERED_CHARGE_BOX_ID);
             params.setTriggerMessage(ExtendedTriggerMessage.MessageTriggerEnumType.SIGN_CHARGE_POINT_CERTIFICATE);
 
             var triggerFuture = supplyAsyncUnchecked(() -> operationsService.extendedTriggerMessage(params));
@@ -238,7 +238,7 @@ public class Ocpp16JsonCsmsCertification_TLS_IT extends AbstractOcpp16JsonCsms {
         // change config
         {
             var changeConfig = new ChangeConfigurationParams();
-            changeConfig.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            changeConfig.selectStations(REGISTERED_CHARGE_BOX_ID);
             changeConfig.setKeyType(ChangeConfigurationParams.ConfigurationKeyType.PREDEFINED);
             changeConfig.setConfKey(SecurityProfile.name());
             changeConfig.setValue("3");
@@ -266,7 +266,7 @@ public class Ocpp16JsonCsmsCertification_TLS_IT extends AbstractOcpp16JsonCsms {
         // reset
         {
             var reset = new ResetParams();
-            reset.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            reset.selectStations(REGISTERED_CHARGE_BOX_ID);
             reset.setResetType(ResetType.HARD);
 
             var resetFuture = supplyAsyncUnchecked(() -> operationsService.reset(reset));
@@ -386,7 +386,7 @@ public class Ocpp16JsonCsmsCertification_TLS_IT extends AbstractOcpp16JsonCsms {
         // ExtendedTriggerMessage
         {
             var params = new ExtendedTriggerMessageParams();
-            params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            params.selectStations(REGISTERED_CHARGE_BOX_ID);
             params.setTriggerMessage(ExtendedTriggerMessage.MessageTriggerEnumType.SIGN_CHARGE_POINT_CERTIFICATE);
 
             var triggerFuture = supplyAsyncUnchecked(() -> operationsService.extendedTriggerMessage(params));

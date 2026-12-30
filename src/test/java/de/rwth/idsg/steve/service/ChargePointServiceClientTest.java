@@ -53,6 +53,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -106,7 +107,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void clearCache_storesTaskBeforeSchedulingIt() {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station"));
+        params.selectStations("station");
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "station"));
         when(taskStore.add(any(CommunicationTask.class))).thenReturn(42);
 
@@ -129,7 +130,7 @@ public class ChargePointServiceClientTest {
         ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of("station-a", "station-b"));
+        params.selectStations("station-a", "station-b");
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "station-a"),
                     new ChargePointSelect(OcppProtocol.V_16_JSON, "station-b"));
 
@@ -146,7 +147,7 @@ public class ChargePointServiceClientTest {
         // not every selected station once per accepted response
         var followUpCaptor = ArgumentCaptor.forClass(GetConfigurationTask.class);
         verify(invoker, times(1)).getConfiguration(any(), followUpCaptor.capture());
-        assertEquals(List.of("station-a"), followUpCaptor.getValue().getParams().getChargeBoxIdList());
+        assertEquals(Set.of("station-a"), followUpCaptor.getValue().getParams().getChargeBoxIdList());
     }
 
     /**
@@ -160,7 +161,7 @@ public class ChargePointServiceClientTest {
         ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of("station"));
+        params.selectStations("station");
         stationsAre(new ChargePointSelect(OcppProtocol.V_12_SOAP, "station", "http://station"));
 
         client.changeConfiguration(params);
@@ -194,7 +195,7 @@ public class ChargePointServiceClientTest {
         }).when(invoker).clearCache(any(), any());
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station-a", "station-b"));
+        params.selectStations("station-a", "station-b");
         client.clearCache(params);
 
         var taskCaptor = ArgumentCaptor.forClass(CommunicationTask.class);
@@ -216,7 +217,7 @@ public class ChargePointServiceClientTest {
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "known"));
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("unknown", "known"));
+        params.selectStations("unknown", "known");
         client.clearCache(params);
 
         var task = addedTask();
@@ -235,28 +236,28 @@ public class ChargePointServiceClientTest {
         stationsAre(station);
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station;1", "station,2"));
+        params.selectStations("station;1", "station,2");
         client.clearCache(params);
 
-        verify(chargePointService, atLeastOnce()).getChargePoints(any(OcppVersion.class), any(), eq(List.of("station;1", "station,2")));
+        verify(chargePointService, atLeastOnce()).getChargePoints(any(OcppVersion.class), any(), eq(Set.of("station;1", "station,2")));
         verify(invoker).clearCache(eq(station), any());
     }
 
     @Test
     public void duplicateIds_areOneStation() {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station", "station"));
+        params.selectStations("station", "station");
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "station"));
         client.clearCache(params);
 
-        assertEquals(List.of("station"), params.getChargeBoxIdList());
+        assertEquals(Set.of("station"), params.getChargeBoxIdList());
         assertEquals(Set.of("station"), addedTask().getResultMap().keySet());
     }
 
     @Test
     public void pendingStations_areAllowed() {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("station"));
+        params.selectStations("station");
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "station"));
         client.clearCache(params);
 
@@ -266,7 +267,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void remoteStopTransaction_doesNotAllowPendingStations() {
         var params = new RemoteStopTransactionParams();
-        params.setChargeBoxIdList(List.of("station"));
+        params.selectStations("station");
         params.setTransactionId(1);
         stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, "station"));
         client.remoteStopTransaction(params);
@@ -277,7 +278,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void singleStationOperation_rejectsMoreStations() {
         var params = new RemoteStopTransactionParams();
-        params.setChargeBoxIdList(List.of("station-a", "station-b"));
+        params.selectStations("station-a", "station-b");
         params.setTransactionId(1);
 
         assertThrows(SteveException.BadRequest.class, () -> client.remoteStopTransaction(params));
@@ -290,7 +291,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void noEligibleStation_failsBeforeTaskIsStored() {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("unknown"));
+        params.selectStations("unknown");
         stationsAre();
 
         assertThrows(SteveException.BadRequest.class, () -> client.clearCache(params));
@@ -311,7 +312,7 @@ public class ChargePointServiceClientTest {
                 : List.of());
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of("cp1", "CP2"));
+        params.selectStations("cp1", "CP2");
         client.clearCache(params);
 
         verify(invoker).clearCache(eq(new ChargePointSelect(OcppProtocol.V_16_SOAP, "CP2", "http://cp2")), any());
@@ -327,7 +328,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void emptySelection_isRejectedBeforeLookup() {
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of());
+        params.selectStations();
 
         assertThrows(SteveException.BadRequest.class, () -> client.clearCache(params));
         verifyNoInteractions(chargePointService, taskStore);
@@ -336,7 +337,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void reserveNow_storesNoReservationWithoutStation() {
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of("unknown"));
+        params.selectStations("unknown");
         params.setConnectorId(1);
         params.setIdTag("tag");
         stationsAre();
@@ -348,7 +349,7 @@ public class ChargePointServiceClientTest {
     @Test
     public void getLog_storesNoJobWithoutStation() {
         var params = new GetLogParams();
-        params.setChargeBoxIdList(List.of("unknown"));
+        params.selectStations("unknown");
         stationsAre();
 
         assertThrows(SteveException.BadRequest.class, () -> client.getLog(params));
@@ -361,7 +362,7 @@ public class ChargePointServiceClientTest {
     private void stationsAre(ChargePointSelect... stations) {
         when(chargePointService.getChargePoints(any(OcppVersion.class), any(), any())).thenAnswer(invocation -> {
             OcppVersion version = invocation.getArgument(0);
-            List<String> requested = invocation.getArgument(2);
+            Collection<String> requested = invocation.getArgument(2);
             return Arrays.stream(stations)
                 .filter(cps -> cps.getOcppProtocol().getVersion() == version)
                 .filter(cps -> requested.contains(cps.getChargeBoxId()))

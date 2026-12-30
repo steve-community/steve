@@ -36,7 +36,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import jakarta.validation.Valid;
 import java.util.Collections;
-import java.util.List;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -88,7 +87,7 @@ public class CertificatesController {
     public String deleteInstalledCertificate(@PathVariable("chargeBoxId") String chargeBoxId,
                                              @PathVariable("installedCertificateId") long installedCertificateId) {
         DeleteCertificateParams params = new DeleteCertificateParams();
-        params.setChargeBoxIdList(List.of(chargeBoxId));
+        params.selectStations(chargeBoxId);
         params.setInstalledCertificateId(installedCertificateId);
         int taskId = chargePointServiceClient.deleteCertificate(params);
 

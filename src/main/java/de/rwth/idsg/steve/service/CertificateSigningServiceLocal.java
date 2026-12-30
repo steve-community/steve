@@ -165,7 +165,7 @@ public class CertificateSigningServiceLocal implements CertificateSigningService
 
     private void sendCertificateSignedToStation(CertificateRecord record, String chargeBoxId) {
         var params = new CertificateSignedParams();
-        params.setChargeBoxIdList(List.of(chargeBoxId));
+        params.selectStations(chargeBoxId);
         params.setCertificateId(record.getCertificateId());
         params.setCertificateChain(record.getCertificateChainPem());
         chargePointServiceClient.certificateSigned(params);

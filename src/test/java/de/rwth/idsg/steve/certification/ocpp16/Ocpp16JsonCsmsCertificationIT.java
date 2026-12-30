@@ -291,7 +291,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.clearCache(params));
 
@@ -312,7 +312,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         assertNotNull(chargePoint.send(preparing, StatusNotificationResponse.class));
 
         var params = new RemoteStartTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setIdTag(REGISTERED_OCPP_TAG);
 
@@ -345,7 +345,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new RemoteStartTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setIdTag(REGISTERED_OCPP_TAG);
 
@@ -381,7 +381,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new RemoteStartTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setIdTag(REGISTERED_OCPP_TAG);
 
@@ -426,7 +426,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         assertNotNull(chargePoint.send(charging, StatusNotificationResponse.class));
 
         var params = new RemoteStopTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setTransactionId(startTransactionResponse.getTransactionId());
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.remoteStopTransaction(params));
@@ -455,7 +455,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new ResetParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setResetType(ResetType.HARD);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.reset(params));
@@ -480,7 +480,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new ResetParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setResetType(ResetType.SOFT);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.reset(params));
@@ -505,7 +505,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.unlockConnector(params));
@@ -525,7 +525,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.unlockConnector(params));
@@ -547,7 +547,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var startTransactionResponse = enterChargingState(chargePoint, 1, REGISTERED_OCPP_TAG, 0);
 
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.unlockConnector(params));
@@ -576,7 +576,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new GetConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConfKeyList(List.of());
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getConfiguration(params));
@@ -640,7 +640,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new GetConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConfKeyList(List.of("SupportedFeatureProfiles"));
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getConfiguration(params));
@@ -666,7 +666,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConfKey("MeterValueSampleInterval");
         params.setValue("60");
 
@@ -754,7 +754,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new RemoteStartTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setIdTag(REGISTERED_OCPP_TAG);
 
@@ -785,7 +785,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         int unknownTransactionId = startTransactionResponse.getTransactionId();
 
         var params = new RemoteStopTransactionParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setTransactionId(unknownTransactionId);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.remoteStopTransaction(params));
@@ -805,7 +805,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.unlockConnector(params));
@@ -825,7 +825,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.unlockConnector(params));
@@ -933,7 +933,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var key = "UnknownConfigKey_" + getRandomString();
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setKeyType(ChangeConfigurationParams.ConfigurationKeyType.CUSTOM);
         params.setCustomConfKey(key);
         params.setValue("123");
@@ -955,7 +955,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConfKey("MeterValueSampleInterval");
         params.setValue("INVALID_VALUE");
 
@@ -976,7 +976,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getLocalListVersion(params));
 
@@ -995,7 +995,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new MultipleChargePointSelect();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getLocalListVersion(params));
 
@@ -1014,7 +1014,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setListVersion(1);
         params.setUpdateType(UpdateType.FULL);
 
@@ -1043,7 +1043,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setListVersion(1);
         params.setUpdateType(UpdateType.FULL);
 
@@ -1072,7 +1072,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setListVersion(1);
         params.setUpdateType(UpdateType.FULL);
 
@@ -1105,7 +1105,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         // Optional step 1/2 in spec: verify current list version.
         var versionParams = new MultipleChargePointSelect();
-        versionParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        versionParams.selectStations(REGISTERED_CHARGE_BOX_ID);
 
         var versionFuture = supplyAsyncUnchecked(() -> operationsService.getLocalListVersion(versionParams));
         chargePoint.expectRequest(
@@ -1122,7 +1122,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             .execute();
 
         var differentialParams = new SendLocalListParams();
-        differentialParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        differentialParams.selectStations(REGISTERED_CHARGE_BOX_ID);
         differentialParams.setListVersion(initialListVersion + 1);
         differentialParams.setUpdateType(UpdateType.DIFFERENTIAL);
         differentialParams.setAddUpdateList(new LinkedHashSet<>(List.of(differentialIdTag)));
@@ -1150,7 +1150,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UpdateFirmwareParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("https://example.org/fw.bin");
         params.setRetries(1);
         params.setRetryInterval(1);
@@ -1204,7 +1204,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UpdateFirmwareParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("https://example.org/fw.bin");
         params.setRetries(1);
         params.setRetryInterval(1);
@@ -1241,7 +1241,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new UpdateFirmwareParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("https://example.org/fw.bin");
         params.setRetries(1);
         params.setRetryInterval(1);
@@ -1295,7 +1295,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new GetDiagnosticsParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("ftp://user:pass@example.org/logs");
         params.setRetries(1);
         params.setRetryInterval(1);
@@ -1334,7 +1334,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new GetDiagnosticsParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("ftp://user:pass@example.org/logs");
         params.setRetries(1);
         params.setRetryInterval(1);
@@ -1375,7 +1375,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         var expiry = DateTime.now().plusMinutes(5);
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(expiry);
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1425,7 +1425,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         var expiry = DateTime.now().plusMinutes(2);
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(expiry);
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1460,7 +1460,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(DateTime.now().plusMinutes(5));
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1492,7 +1492,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         assertNotNull(chargePoint.send(statusNotification(1, ChargePointStatus.PREPARING, ChargePointErrorCode.NO_ERROR), StatusNotificationResponse.class));
 
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(DateTime.now().plusMinutes(5));
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1523,7 +1523,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var availabilityParams = new ChangeAvailabilityParams();
-        availabilityParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        availabilityParams.selectStations(REGISTERED_CHARGE_BOX_ID);
         availabilityParams.setConnectorId(1);
         availabilityParams.setAvailType(AvailabilityType.INOPERATIVE);
 
@@ -1540,7 +1540,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         ));
 
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(DateTime.now().plusMinutes(5));
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1571,7 +1571,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setExpiry(DateTime.now().plusMinutes(5));
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1602,7 +1602,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var params = new ReserveNowParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(0);
         params.setExpiry(DateTime.now().plusMinutes(5));
         params.setIdTag(REGISTERED_OCPP_TAG);
@@ -1647,7 +1647,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var reserve = new ReserveNowParams();
-        reserve.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        reserve.selectStations(REGISTERED_CHARGE_BOX_ID);
         reserve.setConnectorId(1);
         reserve.setExpiry(DateTime.now().plusMinutes(5));
         reserve.setIdTag(REGISTERED_OCPP_TAG);
@@ -1673,7 +1673,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         assertNotNull(chargePoint.send(statusNotification(1, ChargePointStatus.RESERVED, ChargePointErrorCode.NO_ERROR), StatusNotificationResponse.class));
 
         var cancel = new CancelReservationParams();
-        cancel.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        cancel.selectStations(REGISTERED_CHARGE_BOX_ID);
         cancel.setReservationId(1);
 
         var cancelFuture = supplyAsyncUnchecked(() -> operationsService.cancelReservation(cancel));
@@ -1706,7 +1706,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedReservationId = 1;
 
         var reserve = new ReserveNowParams();
-        reserve.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        reserve.selectStations(REGISTERED_CHARGE_BOX_ID);
         reserve.setConnectorId(1);
         reserve.setExpiry(DateTime.now().plusMinutes(5));
         reserve.setIdTag(REGISTERED_OCPP_TAG);
@@ -1732,7 +1732,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         assertNotNull(chargePoint.send(statusNotification(1, ChargePointStatus.RESERVED, ChargePointErrorCode.NO_ERROR), StatusNotificationResponse.class));
 
         var cancel = new CancelReservationParams();
-        cancel.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        cancel.selectStations(REGISTERED_CHARGE_BOX_ID);
         cancel.setReservationId(expectedReservationId);
 
         var cancelFuture = supplyAsyncUnchecked(() -> operationsService.cancelReservation(cancel));
@@ -1777,7 +1777,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var reserve = new ReserveNowParams();
-        reserve.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        reserve.selectStations(REGISTERED_CHARGE_BOX_ID);
         reserve.setConnectorId(1);
         reserve.setExpiry(DateTime.now().plusMinutes(5));
         reserve.setIdTag(childTag);
@@ -1836,7 +1836,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var p1 = new TriggerMessageParams();
-            p1.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            p1.selectStations(REGISTERED_CHARGE_BOX_ID);
             p1.setTriggerMessage(TriggerMessageEnum.MeterValues);
             p1.setConnectorId(1);
 
@@ -1853,7 +1853,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var p2 = new TriggerMessageParams();
-            p2.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            p2.selectStations(REGISTERED_CHARGE_BOX_ID);
             p2.setTriggerMessage(TriggerMessageEnum.Heartbeat);
 
             var f2 = supplyAsyncUnchecked(() -> operationsService.triggerMessage(p2));
@@ -1868,7 +1868,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var p3 = new TriggerMessageParams();
-            p3.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            p3.selectStations(REGISTERED_CHARGE_BOX_ID);
             p3.setTriggerMessage(TriggerMessageEnum.StatusNotification);
             p3.setConnectorId(1);
 
@@ -1887,7 +1887,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var p4 = new TriggerMessageParams();
-            p4.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            p4.selectStations(REGISTERED_CHARGE_BOX_ID);
             p4.setTriggerMessage(TriggerMessageEnum.DiagnosticsStatusNotification);
 
             var f4 = supplyAsyncUnchecked(() -> operationsService.triggerMessage(p4));
@@ -1905,7 +1905,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var p5 = new TriggerMessageParams();
-            p5.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            p5.selectStations(REGISTERED_CHARGE_BOX_ID);
             p5.setTriggerMessage(TriggerMessageEnum.FirmwareStatusNotification);
 
             var f5 = supplyAsyncUnchecked(() -> operationsService.triggerMessage(p5));
@@ -1931,7 +1931,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var p = new TriggerMessageParams();
-        p.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        p.selectStations(REGISTERED_CHARGE_BOX_ID);
         p.setTriggerMessage(TriggerMessageEnum.MeterValues);
         p.setConnectorId(1);
 
@@ -1973,7 +1973,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new SetChargingProfileParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setChargingProfilePk(profilePk);
 
@@ -2013,7 +2013,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var details = chargingProfileRepository.getDetails(profilePk);
 
         var params = new SetChargingProfileParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setChargingProfilePk(profilePk);
         params.setTransactionId(txId);
@@ -2053,7 +2053,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // remote start block
         {
             var params = new RemoteStartTransactionParams();
-            params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            params.selectStations(REGISTERED_CHARGE_BOX_ID);
             params.setConnectorId(1);
             params.setIdTag(REGISTERED_OCPP_TAG);
             params.setChargingProfilePk(profilePk);
@@ -2119,7 +2119,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new GetCompositeScheduleParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setConnectorId(1);
         params.setDurationInSeconds(300);
         params.setChargingRateUnit(ChargingRateUnitType.W);
@@ -2178,7 +2178,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             profilePkToClearById = profile1Pk;
 
             var setProfile1Params = new SetChargingProfileParams();
-            setProfile1Params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            setProfile1Params.selectStations(REGISTERED_CHARGE_BOX_ID);
             setProfile1Params.setConnectorId(0);
             setProfile1Params.setChargingProfilePk(profile1Pk);
 
@@ -2209,7 +2209,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             var profile2Details = chargingProfileRepository.getDetails(profile2Pk);
 
             var setProfile2Params = new SetChargingProfileParams();
-            setProfile2Params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            setProfile2Params.selectStations(REGISTERED_CHARGE_BOX_ID);
             setProfile2Params.setConnectorId(1);
             setProfile2Params.setChargingProfilePk(profile2Pk);
 
@@ -2240,7 +2240,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             var profile3Details = chargingProfileRepository.getDetails(profile3Pk);
 
             var setProfile3Params = new SetChargingProfileParams();
-            setProfile3Params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            setProfile3Params.selectStations(REGISTERED_CHARGE_BOX_ID);
             setProfile3Params.setConnectorId(1);
             setProfile3Params.setChargingProfilePk(profile3Pk);
             setProfile3Params.setTransactionId(transactionId);
@@ -2256,7 +2256,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // 1st clear: Clear a charging profile based on ID.
         {
             var clearById = new ClearChargingProfileParams();
-            clearById.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            clearById.selectStations(REGISTERED_CHARGE_BOX_ID);
             clearById.setFilterType(ClearChargingProfileFilterType.ChargingProfileId);
             clearById.setChargingProfilePk(profilePkToClearById);
 
@@ -2271,7 +2271,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // 2nd clear: Clear a charging profile based on criteria.
         {
             var clearByCriteria = new ClearChargingProfileParams();
-            clearByCriteria.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            clearByCriteria.selectStations(REGISTERED_CHARGE_BOX_ID);
             clearByCriteria.setFilterType(ClearChargingProfileFilterType.OtherParameters);
             clearByCriteria.setConnectorId(1);
             clearByCriteria.setChargingProfilePurpose(ChargingProfilePurposeType.TX_DEFAULT_PROFILE);
@@ -2291,7 +2291,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // 3rd clear: Clear all remaining charging profiles.
         {
             var clearAll = new ClearChargingProfileParams();
-            clearAll.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            clearAll.selectStations(REGISTERED_CHARGE_BOX_ID);
             clearAll.setFilterType(ClearChargingProfileFilterType.OtherParameters);
 
             var clearAllFuture = supplyAsyncUnchecked(() -> operationsService.clearChargingProfile(clearAll));
@@ -2320,7 +2320,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         awaitStationConnected();
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setKeyType(ChangeConfigurationParams.ConfigurationKeyType.PREDEFINED);
         params.setConfKey(AuthorizationKey.name());
         params.setValue(newPassword);
@@ -2361,7 +2361,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             var certificate = "-----BEGIN CERTIFICATE-----\\nMANUFACTURER-ROOT-" + getRandomString() + "\\n-----END CERTIFICATE-----";
 
             var installParams = new InstallCertificateParams();
-            installParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            installParams.selectStations(REGISTERED_CHARGE_BOX_ID);
             installParams.setCertificateType(InstallCertificate.CertificateUseEnumType.MANUFACTURER_ROOT_CERTIFICATE);
             installParams.setCertificate(certificate);
 
@@ -2380,7 +2380,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // get installed cert
         {
             var getIdsParams = new GetInstalledCertificateIdsParams();
-            getIdsParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            getIdsParams.selectStations(REGISTERED_CHARGE_BOX_ID);
             getIdsParams.setCertificateType(CertificateUseEnumType.MANUFACTURER_ROOT_CERTIFICATE);
 
             var getIdsFuture = supplyAsyncUnchecked(() -> operationsService.getInstalledCertificateIds(getIdsParams));
@@ -2418,7 +2418,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             var certificate = "-----BEGIN CERTIFICATE-----\\nCSMS-ROOT-" + getRandomString() + "\\n-----END CERTIFICATE-----";
 
             var installParams = new InstallCertificateParams();
-            installParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            installParams.selectStations(REGISTERED_CHARGE_BOX_ID);
             installParams.setCertificateType(InstallCertificate.CertificateUseEnumType.CENTRAL_SYSTEM_ROOT_CERTIFICATE);
             installParams.setCertificate(certificate);
 
@@ -2437,7 +2437,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         // get installed cert
         {
             var getIdsParams = new GetInstalledCertificateIdsParams();
-            getIdsParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            getIdsParams.selectStations(REGISTERED_CHARGE_BOX_ID);
             getIdsParams.setCertificateType(CertificateUseEnumType.CENTRAL_SYSTEM_ROOT_CERTIFICATE);
 
             var getIdsFuture = supplyAsyncUnchecked(() -> operationsService.getInstalledCertificateIds(getIdsParams));
@@ -2482,7 +2482,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
                 var certificate = "-----BEGIN CERTIFICATE-----\\nCSMS-ROOT-" + hashAlgorithm.value() + "-" + getRandomString() + "\\n-----END CERTIFICATE-----";
 
                 var installParams = new InstallCertificateParams();
-                installParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+                installParams.selectStations(REGISTERED_CHARGE_BOX_ID);
                 installParams.setCertificateType(certificateType);
                 installParams.setCertificate(certificate);
 
@@ -2508,7 +2508,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             Long installedCertificateId;
             {
                 var getIdsParams = new GetInstalledCertificateIdsParams();
-                getIdsParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+                getIdsParams.selectStations(REGISTERED_CHARGE_BOX_ID);
                 getIdsParams.setCertificateType(GetInstalledCertificateIds.CertificateUseEnumType.fromValue(certificateType.value()));
 
                 var getIdsFuture = supplyAsyncUnchecked(() -> operationsService.getInstalledCertificateIds(getIdsParams));
@@ -2537,7 +2537,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             // delete cert
             {
                 var deleteParams = new DeleteCertificateParams();
-                deleteParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+                deleteParams.selectStations(REGISTERED_CHARGE_BOX_ID);
                 deleteParams.setInstalledCertificateId(installedCertificateId);
 
                 var deleteFuture = supplyAsyncUnchecked(() -> operationsService.deleteCertificate(deleteParams));
@@ -2564,7 +2564,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
             // verify deletion
             {
                 var getIdsParams = new GetInstalledCertificateIdsParams();
-                getIdsParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+                getIdsParams.selectStations(REGISTERED_CHARGE_BOX_ID);
                 getIdsParams.setCertificateType(GetInstalledCertificateIds.CertificateUseEnumType.fromValue(certificateType.value()));
 
                 var verifyFuture = supplyAsyncUnchecked(() -> operationsService.getInstalledCertificateIds(getIdsParams));
@@ -2599,7 +2599,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var certificate = "-----BEGIN CERTIFICATE-----\\nINVALID-CSMS-ROOT-" + getRandomString() + "\\n-----END CERTIFICATE-----";
 
         var installParams = new InstallCertificateParams();
-        installParams.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        installParams.selectStations(REGISTERED_CHARGE_BOX_ID);
         installParams.setCertificateType(InstallCertificate.CertificateUseEnumType.CENTRAL_SYSTEM_ROOT_CERTIFICATE);
         installParams.setCertificate(certificate);
 
@@ -2640,7 +2640,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
         var expectedJobId = 1;
 
         var params = new GetLogParams();
-        params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+        params.selectStations(REGISTERED_CHARGE_BOX_ID);
         params.setLocation("https://example.com/security-log/upload");
         params.setLogType(GetLog.LogEnumType.SECURITY_LOG);
         params.setRetries(1);
@@ -2699,7 +2699,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var params = new SignedUpdateFirmwareParams();
-            params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            params.selectStations(REGISTERED_CHARGE_BOX_ID);
             params.setLocation("https://example.com/fw/secure.bin");
             params.setRetrieveDateTime(DateTime.now().plusMinutes(2));
             params.setInstallDateTime(DateTime.now().plusMinutes(7));
@@ -2800,7 +2800,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         {
             var params = new SignedUpdateFirmwareParams();
-            params.setChargeBoxIdList(List.of(REGISTERED_CHARGE_BOX_ID));
+            params.selectStations(REGISTERED_CHARGE_BOX_ID);
             params.setLocation("https://example.com/fw/secure-invalid-signature.bin");
             params.setRetrieveDateTime(DateTime.now().plusMinutes(2));
             params.setInstallDateTime(DateTime.now().plusMinutes(7));

@@ -32,7 +32,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 
 import jakarta.xml.ws.Response;
-import java.util.List;
 
 public class ChangeConfigurationTaskTest {
 
@@ -102,7 +101,7 @@ public class ChangeConfigurationTaskTest {
     private static ChargePointService handleResponse(ConfigurationKeyEnum key, String value,
                                                      ConfigurationStatus status) throws Exception {
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
+        params.selectStations(CHARGE_BOX_ID);
         params.setConfKey(key.name());
         params.setValue(value);
 

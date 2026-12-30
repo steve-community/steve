@@ -30,6 +30,7 @@ import de.rwth.idsg.steve.web.dto.ChargePointQueryForm;
 import de.rwth.idsg.steve.web.dto.ChargePointQueryForm.ChargeBoxIdMatchType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,7 +45,7 @@ public interface ChargePointRepository {
     void updateSecurityProfile(String chargeBoxId, OcppSecurityProfile ocppSecurityProfile);
     void updateOcppConfiguration(String chargeBoxId, String jsonNode);
 
-    List<ChargePointSelect> getChargePointSelect(OcppProtocol protocol, List<String> inStatusFilter, List<String> chargeBoxIdFilter);
+    List<ChargePointSelect> getChargePointSelect(OcppProtocol protocol, List<String> inStatusFilter, Collection<String> chargeBoxIdFilter);
 
     List<String> getChargeBoxIds();
     Map<String, Integer> getChargeBoxIdPkPair(List<String> chargeBoxIdList);

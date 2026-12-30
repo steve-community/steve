@@ -63,7 +63,7 @@ import static org.apache.cxf.ws.addressing.JAXWSAConstants.ADDRESSING_PROPERTIES
  * saved. These are the stations we allow operations for. A Pending station sends only BootNotifications.
  * And the absence of the field is not a deal breaker anymore. But, as a side effect, the user will not be able
  * to send commands to the charging station, since the DB call to list the charge points will filter it out. See
- * {@link ChargePointRepositoryImpl#getChargePointSelect(OcppProtocol, java.util.List, java.util.List)}.
+ * {@link ChargePointRepositoryImpl#getChargePointSelect(OcppProtocol, java.util.List, java.util.Collection)}.
  * <p>
  * 3. Remembers when the station last sent an OCPP message, see {@link ChargePointActivityService}.
  *

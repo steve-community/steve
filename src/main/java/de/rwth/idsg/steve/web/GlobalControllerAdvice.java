@@ -34,6 +34,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.SequencedSet;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -57,9 +58,9 @@ public class GlobalControllerAdvice {
         binder.registerCustomEditor(List.class, "idList", batchInsertConverter);
         binder.registerCustomEditor(List.class, "mailSettings.recipients", batchInsertConverter);
 
-        // A single selected station arrives as a String, which would be split by commas when converted into a List.
+        // A single selected station arrives as a String, which would be split by commas when converted into a collection.
         // A chargeBoxId may contain a comma, therefore it must be taken as it is.
-        binder.registerCustomEditor(List.class, "chargeBoxIdList", new CustomCollectionEditor(List.class));
+        binder.registerCustomEditor(SequencedSet.class, "chargeBoxIdList", new CustomCollectionEditor(SequencedSet.class));
     }
 
     @ExceptionHandler(Exception.class)

@@ -279,7 +279,7 @@ public class OcppOperationsService {
         }
     }
 
-    private void validateTransactionId(Integer transactionId, List<String> chargeBoxIdList) {
+    private void validateTransactionId(Integer transactionId, SequencedSet<String> chargeBoxIdList) {
         if (transactionId == null) {
             return; // not this method's responsibility
         }
@@ -293,7 +293,7 @@ public class OcppOperationsService {
         }
     }
 
-    private void validateReservationId(Integer reservationId, List<String> chargeBoxIdList) {
+    private void validateReservationId(Integer reservationId, SequencedSet<String> chargeBoxIdList) {
         if (reservationId == null) {
             return; // not this method's responsibility
         }
@@ -307,7 +307,7 @@ public class OcppOperationsService {
         }
     }
 
-    private void validateCertificateId(Long installedCertificateId, List<String> chargeBoxIdList) {
+    private void validateCertificateId(Long installedCertificateId, SequencedSet<String> chargeBoxIdList) {
         if (installedCertificateId == null) {
             return; // not this method's responsibility
         }

@@ -577,7 +577,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         var params = new GetConfigurationParams();
         params.selectStations(REGISTERED_CHARGE_BOX_ID);
-        params.setConfKeyList(List.of());
+        params.setConfKeyList(new LinkedHashSet<>());
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getConfiguration(params));
 
@@ -641,7 +641,7 @@ public class Ocpp16JsonCsmsCertificationIT extends AbstractOcpp16JsonCsms {
 
         var params = new GetConfigurationParams();
         params.selectStations(REGISTERED_CHARGE_BOX_ID);
-        params.setConfKeyList(List.of("SupportedFeatureProfiles"));
+        params.setConfKeyList(new LinkedHashSet<>(List.of("SupportedFeatureProfiles")));
 
         var operationFuture = supplyAsyncUnchecked(() -> operationsService.getConfiguration(params));
 

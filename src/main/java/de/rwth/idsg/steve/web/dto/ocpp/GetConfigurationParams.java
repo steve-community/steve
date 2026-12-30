@@ -23,12 +23,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 import static de.rwth.idsg.steve.config.ApiDocsConfiguration.ConfigurationKeyEnum_Read_Keys;
 import static de.rwth.idsg.steve.utils.StringUtils.splitByComma;
@@ -49,18 +45,21 @@ public class GetConfigurationParams extends MultipleChargePointSelect {
             Therefore, not all possible keys apply to all Ocpp versions.
             """
     )
-    private List<String> confKeyList;
+    private SequencedSet<String> confKeyList;
 
     @Schema(description = "Comma separated sequence of Custom Configuration Keys")
     private String commaSeparatedCustomConfKeys;
 
+    /**
+     * The predefined keys, then the custom ones. A key that is given in both is contained only once.
+     */
     @JsonIgnore
-    public List<String> getAllKeys() {
-        List<String> fromPredefined = Objects.requireNonNullElse(confKeyList, Collections.emptyList());
-        List<String> fromCustom = splitByComma(commaSeparatedCustomConfKeys);
-
-        return Stream.of(fromPredefined, fromCustom)
-                     .flatMap(Collection::stream)
-                     .collect(Collectors.toList());
+    public SequencedSet<String> getAllKeys() {
+        var allKeys = new LinkedHashSet<String>();
+        if (confKeyList != null) {
+            allKeys.addAll(confKeyList);
+        }
+        allKeys.addAll(splitByComma(commaSeparatedCustomConfKeys));
+        return allKeys;
     }
 }

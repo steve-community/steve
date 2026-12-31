@@ -20,6 +20,8 @@ package de.rwth.idsg.steve.web.dto.ocpp;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.web.bind.WebDataBinder;
@@ -46,14 +48,17 @@ public class SendLocalListParamsTest {
         Assertions.assertEquals(List.of("b", "a"), List.copyOf(params.getAddUpdateList()));
     }
 
-    @Test
-    public void json_missingOrNullListsAreEmpty() {
-        var params = JsonMapper.shared().readValue("""
-            { "deleteList": null }
-            """, SendLocalListParams.class);
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}",
+        "{ \"deleteList\": null, \"addUpdateList\": null }"
+    })
+    public void json_missingOrNullListsAreEmpty(String json) {
+        var params = JsonMapper.shared().readValue(json, SendLocalListParams.class);
 
         Assertions.assertTrue(params.getDeleteList().isEmpty());
         Assertions.assertTrue(params.getAddUpdateList().isEmpty());
+        Assertions.assertTrue(params.isDisjoint());
     }
 
     @Test

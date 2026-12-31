@@ -19,16 +19,15 @@
 package de.rwth.idsg.steve.web.dto.ocpp;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 import static de.rwth.idsg.steve.config.ApiDocsConfiguration.ConfigurationKeyEnum_Read_Keys;
 import static de.rwth.idsg.steve.utils.StringUtils.splitByComma;
@@ -41,26 +40,28 @@ import static de.rwth.idsg.steve.utils.StringUtils.splitByComma;
 @Getter
 public class GetConfigurationParams extends MultipleChargePointSelect {
 
-    @Schema(
-        ref = ConfigurationKeyEnum_Read_Keys,
-        description = """
+    // An explicit null in JSON is the same as a missing list: empty
+    @JsonSetter(nulls = Nulls.SKIP)
+    @ArraySchema(
+        arraySchema = @Schema(description = """
             List of Configuration Keys predefined by Ocpp.
             The documented keys are the superset of all keys defined in Ocpp versions 1.2, 1.5 and 1.6.
             Therefore, not all possible keys apply to all Ocpp versions.
-            """
+            """),
+        schema = @Schema(ref = ConfigurationKeyEnum_Read_Keys)
     )
-    private List<String> confKeyList;
+    private SequencedSet<String> confKeyList = new LinkedHashSet<>();
 
     @Schema(description = "Comma separated sequence of Custom Configuration Keys")
     private String commaSeparatedCustomConfKeys;
 
+    /**
+     * The predefined keys, then the custom ones. A key that is given in both is contained only once.
+     */
     @JsonIgnore
-    public List<String> getAllKeys() {
-        List<String> fromPredefined = Objects.requireNonNullElse(confKeyList, Collections.emptyList());
-        List<String> fromCustom = splitByComma(commaSeparatedCustomConfKeys);
-
-        return Stream.of(fromPredefined, fromCustom)
-                     .flatMap(Collection::stream)
-                     .collect(Collectors.toList());
+    public SequencedSet<String> getAllKeys() {
+        var allKeys = new LinkedHashSet<>(confKeyList);
+        allKeys.addAll(splitByComma(commaSeparatedCustomConfKeys));
+        return allKeys;
     }
 }

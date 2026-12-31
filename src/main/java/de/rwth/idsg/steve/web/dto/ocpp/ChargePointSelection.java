@@ -18,8 +18,9 @@
  */
 package de.rwth.idsg.steve.web.dto.ocpp;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -28,15 +29,17 @@ import java.util.List;
 public interface ChargePointSelection {
 
     /**
-     * The selected stations, without duplicates
+     * The selected stations: without duplicates, in the order of the selection
      */
-    List<String> getChargeBoxIdList();
+    SequencedSet<String> getChargeBoxIdList();
 
-    void setChargeBoxIdList(List<String> chargeBoxIdList);
+    void setChargeBoxIdList(SequencedSet<String> chargeBoxIdList);
 
-    static List<String> deduplicate(List<String> values) {
-        return (values == null)
-            ? Collections.emptyList()
-            : values.stream().distinct().toList();
+    /**
+     * Shorthand for {@link #setChargeBoxIdList(SequencedSet)}. Deliberately not named like a setter: it must not become
+     * a property of the APIs and the web forms.
+     */
+    default void selectStations(String... chargeBoxIds) {
+        setChargeBoxIdList(new LinkedHashSet<>(Arrays.asList(chargeBoxIds)));
     }
 }

@@ -87,6 +87,16 @@ public class OcppControllerStationSelectionTest {
         verifyNoInteractions(chargePointServiceClient);
     }
 
+    /**
+     * The browser sends this marker (rendered by Thymeleaf for a multi-select) without a value, when nothing is selected
+     */
+    @Test
+    public void noneSelected_withFieldMarker() throws Exception {
+        mockMvc.perform(post("/manager/operations/v1.2/Reset").param("resetType", "SOFT").param("_chargeBoxIdList", "1"))
+            .andExpect(view().name("op12/Reset"));
+        verifyNoInteractions(chargePointServiceClient);
+    }
+
     private List<String> postReset(String... chargeBoxIds) throws Exception {
         when(chargePointServiceClient.reset(any())).thenReturn(7);
 
@@ -95,6 +105,6 @@ public class OcppControllerStationSelectionTest {
 
         var captor = ArgumentCaptor.forClass(ResetParams.class);
         verify(chargePointServiceClient).reset(captor.capture());
-        return captor.getValue().getChargeBoxIdList();
+        return List.copyOf(captor.getValue().getChargeBoxIdList());
     }
 }

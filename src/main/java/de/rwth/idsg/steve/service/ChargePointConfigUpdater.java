@@ -34,8 +34,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
 import static de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum.AuthorizationKey;
 import static de.rwth.idsg.steve.web.dto.ocpp.ConfigurationKeyEnum.SecurityProfile;
 
@@ -71,7 +69,7 @@ public class ChargePointConfigUpdater {
             }
 
             var params = new GetConfigurationParams();
-            params.setChargeBoxIdList(List.of(notification.getChargeBoxId()));
+            params.selectStations(notification.getChargeBoxId());
             chargePointServiceClient.getConfiguration(params);
         } catch (Exception e) {
             log.error("Failed", e);
@@ -98,7 +96,7 @@ public class ChargePointConfigUpdater {
         log.debug("Trying to change config '{}' at station={}", configKey, chargeBoxId);
 
         var params = new ChangeConfigurationParams();
-        params.setChargeBoxIdList(List.of(chargeBoxId));
+        params.selectStations(chargeBoxId);
         params.setKeyType(ChangeConfigurationParams.ConfigurationKeyType.PREDEFINED);
         params.setConfKey(configKey);
         params.setValue(configValue);

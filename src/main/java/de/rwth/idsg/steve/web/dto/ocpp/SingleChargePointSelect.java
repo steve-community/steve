@@ -27,8 +27,8 @@ import lombok.Setter;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 
 /**
  * Why a list, if the list size == 1?
@@ -59,13 +59,5 @@ public class SingleChargePointSelect implements ChargePointSelection {
     )
     @NotNull(message = "Please select exactly 1 charge point")
     @Size(min = 1, max = 1, message = "Please select exactly 1 charge point")
-    private List<@ChargeBoxId String> chargeBoxIdList = Collections.emptyList();
-
-    /**
-     * Without duplicates, in the order of the selection
-     */
-    @Override
-    public void setChargeBoxIdList(List<String> chargeBoxIdList) {
-        this.chargeBoxIdList = ChargePointSelection.deduplicate(chargeBoxIdList);
-    }
+    private SequencedSet<@ChargeBoxId String> chargeBoxIdList = new LinkedHashSet<>();
 }

@@ -199,7 +199,7 @@ public class ChargePointServiceClient {
                     // GetConfiguration was not there in Ocpp 1.2
                     if (stations.get(chargeBoxId).getOcppProtocol().getVersion() != OcppVersion.V_12) {
                         var params = new GetConfigurationParams();
-                        params.setChargeBoxIdList(List.of(chargeBoxId));
+                        params.selectStations(chargeBoxId);
                         getConfiguration(params);
                     }
                 }

@@ -117,7 +117,7 @@ public class SendLocalListTaskTest {
     @SuppressWarnings("unchecked")
     public void testOcpp15ResponseStatus(ocpp.cp._2012._06.UpdateStatus status) throws Exception {
         var params = new SendLocalListParams();
-        params.setChargeBoxIdList(List.of("CP"));
+        params.selectStations("CP");
         var task = new SendLocalListTask(params, Mockito.mock(OcppTagService.class));
 
         Response<ocpp.cp._2012._06.SendLocalListResponse> response = Mockito.mock(Response.class);

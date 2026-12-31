@@ -30,8 +30,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.List;
-
 import static jooq.steve.db.tables.ChargeBoxFirmwareUpdateJob.CHARGE_BOX_FIRMWARE_UPDATE_JOB;
 import static jooq.steve.db.tables.ChargeBoxFirmwareUpdateEvent.CHARGE_BOX_FIRMWARE_UPDATE_EVENT;
 import static jooq.steve.db.tables.ChargeBoxLogUploadJob.CHARGE_BOX_LOG_UPLOAD_JOB;
@@ -143,7 +141,7 @@ public class EventRepositoryImplIT extends AbstractRepositoryITBase {
 
     private static SignedUpdateFirmwareParams signedUpdateFirmwareParams() {
         var params = new SignedUpdateFirmwareParams();
-        params.setChargeBoxIdList(List.of(KNOWN_CHARGE_BOX_ID));
+        params.selectStations(KNOWN_CHARGE_BOX_ID);
         params.setLocation("https://example.com/fw.bin");
         params.setRetrieveDateTime(DateTime.now().plusHours(1));
         params.setInstallDateTime(DateTime.now().plusHours(2));
@@ -154,7 +152,7 @@ public class EventRepositoryImplIT extends AbstractRepositoryITBase {
 
     private static GetLogParams getLogParams() {
         var params = new GetLogParams();
-        params.setChargeBoxIdList(List.of(KNOWN_CHARGE_BOX_ID));
+        params.selectStations(KNOWN_CHARGE_BOX_ID);
         params.setLocation("https://example.com/log");
         params.setLogType(ocpp._2022._02.security.GetLog.LogEnumType.values()[0]);
         params.setStart(DateTime.now().minusHours(2));

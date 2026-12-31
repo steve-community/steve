@@ -26,7 +26,6 @@ import org.mockito.Mockito;
 
 import jakarta.xml.ws.AsyncHandler;
 import jakarta.xml.ws.Response;
-import java.util.List;
 
 /**
  * https://github.com/steve-community/steve/issues/2199
@@ -59,7 +58,7 @@ public class UnlockConnectorTaskTest {
 
     private static UnlockConnectorTask createTask() {
         var params = new UnlockConnectorParams();
-        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
+        params.selectStations(CHARGE_BOX_ID);
         return new UnlockConnectorTask(params);
     }
 

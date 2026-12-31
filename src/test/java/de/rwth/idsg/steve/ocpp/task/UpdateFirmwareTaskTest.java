@@ -27,7 +27,6 @@ import org.mockito.Mockito;
 
 import jakarta.xml.ws.Response;
 import java.net.ConnectException;
-import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 public class UpdateFirmwareTaskTest {
@@ -71,7 +70,7 @@ public class UpdateFirmwareTaskTest {
 
     private static UpdateFirmwareTask createTask() {
         var params = new UpdateFirmwareParams();
-        params.setChargeBoxIdList(List.of(CHARGE_BOX_ID));
+        params.selectStations(CHARGE_BOX_ID);
         return new UpdateFirmwareTask(params);
     }
 }

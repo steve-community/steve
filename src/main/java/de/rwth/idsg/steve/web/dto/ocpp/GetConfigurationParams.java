@@ -21,6 +21,7 @@ package de.rwth.idsg.steve.web.dto.ocpp;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,13 +42,13 @@ public class GetConfigurationParams extends MultipleChargePointSelect {
 
     // An explicit null in JSON is the same as a missing list: empty
     @JsonSetter(nulls = Nulls.SKIP)
-    @Schema(
-        ref = ConfigurationKeyEnum_Read_Keys,
-        description = """
+    @ArraySchema(
+        arraySchema = @Schema(description = """
             List of Configuration Keys predefined by Ocpp.
             The documented keys are the superset of all keys defined in Ocpp versions 1.2, 1.5 and 1.6.
             Therefore, not all possible keys apply to all Ocpp versions.
-            """
+            """),
+        schema = @Schema(ref = ConfigurationKeyEnum_Read_Keys)
     )
     private SequencedSet<String> confKeyList = new LinkedHashSet<>();
 

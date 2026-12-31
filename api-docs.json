@@ -10,8 +10,8 @@
 	},
 	"servers": [
 		{
-			"url": "/",
-			"description": "Default Server URL"
+			"description": "Default Server URL",
+			"url": "/"
 		}
 	],
 	"security": [
@@ -3201,7 +3201,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"reservationId": {
 						"type": "integer",
@@ -3265,7 +3266,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"connectorId": {
 						"type": "integer",
@@ -3288,7 +3290,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"confKey": {
 						"type": "string",
@@ -3380,7 +3383,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"chargingProfilePk": {
 						"type": "integer",
@@ -3610,7 +3614,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"data": {
 						"type": "string"
@@ -3658,7 +3663,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"installedCertificateId": {
 						"type": "integer",
@@ -3709,7 +3715,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"connectorId": {
 						"type": "integer",
@@ -3744,7 +3751,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"chargingRateUnit": {
 						"type": "string",
@@ -3806,7 +3814,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"commaSeparatedCustomConfKeys": {
 						"type": "string",
@@ -3814,11 +3823,12 @@
 					},
 					"confKeyList": {
 						"type": "array",
-						"$ref": "#/components/schemas/ConfigurationKeyEnum_Read_Keys",
 						"description": "List of Configuration Keys predefined by Ocpp.\nThe documented keys are the superset of all keys defined in Ocpp versions 1.2, 1.5 and 1.6.\nTherefore, not all possible keys apply to all Ocpp versions.\n",
 						"items": {
-							"type": "string"
-						}
+							"type": "string",
+							"$ref": "#/components/schemas/ConfigurationKeyEnum_Read_Keys"
+						},
+						"uniqueItems": true
 					}
 				},
 				"required": [
@@ -3835,7 +3845,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"location": {
 						"type": "string",
@@ -3901,7 +3912,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					}
 				},
 				"required": [
@@ -3943,7 +3955,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"location": {
 						"type": "string",
@@ -4035,7 +4048,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					}
 				},
 				"required": [
@@ -4068,7 +4082,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					}
 				},
 				"required": [
@@ -4086,6 +4101,14 @@
 						"format": "int32"
 					},
 					"connectedSince": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"lastHeartbeat": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"lastPong": {
 						"type": "string",
 						"format": "date-time"
 					},
@@ -5087,7 +5110,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"chargingProfilePk": {
 						"type": "integer",
@@ -5123,7 +5147,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"transactionId": {
 						"type": "integer",
@@ -5146,7 +5171,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"connectorId": {
 						"type": "integer",
@@ -5181,7 +5207,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"resetType": {
 						"type": "string",
@@ -5204,7 +5231,8 @@
 						"description": "User ID Tags to be added or updated",
 						"items": {
 							"type": "string"
-						}
+						},
+						"uniqueItems": true
 					},
 					"chargeBoxIdList": {
 						"type": "array",
@@ -5213,14 +5241,16 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"deleteList": {
 						"type": "array",
 						"description": "User ID Tags to be deleted",
 						"items": {
 							"type": "string"
-						}
+						},
+						"uniqueItems": true
 					},
 					"listVersion": {
 						"type": "integer",
@@ -5255,7 +5285,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"chargingProfilePk": {
 						"type": "integer",
@@ -5401,7 +5432,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"installDateTime": {
 						"type": "string",
@@ -5984,7 +6016,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"connectorId": {
 						"type": "integer",
@@ -6019,7 +6052,8 @@
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
 						"maxItems": 1,
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"connectorId": {
 						"type": "integer",
@@ -6057,7 +6091,8 @@
 							"type": "string",
 							"description": "The identifier of the chargebox (i.e. charging station)"
 						},
-						"minItems": 1
+						"minItems": 1,
+						"uniqueItems": true
 					},
 					"location": {
 						"type": "string",

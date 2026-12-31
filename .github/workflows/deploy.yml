@@ -1,3 +1,9 @@
+# Oversight dev server: test on every push to master, then build and deploy there.
+# See deploy/dev/dev-steve-deploy.sh for what happens on the server.
+#
+# Repository secrets:
+#   STEVE_VM_HOST     address of the dev server
+#   STEVE_VM_SSH_KEY  private key for azureuser on it
 name: Deploy to VM
 
 on:
@@ -5,61 +11,71 @@ on:
     branches: [ master ]
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-deploy
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  test:
+    if: github.repository == 'syntaxgenie/steve'
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.0
+        env:
+          TZ: +00:00
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: stevedb_test_2aa6a783d47d
+          MYSQL_USER: steve
+          MYSQL_PASSWORD: changeme
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=6
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
-          ssh-private-key: ${{ secrets.STEVE_VM_SSH_KEY }}
+          java-version: '25'
+          distribution: temurin
+          cache: maven
+      - name: Build and test
+        run: ./mvnw -B -V -Dmaven.javadoc.skip=true -Ptest,mysql clean package
 
-      - name: Trust VM host key
-        run: ssh-keyscan -H 20.244.68.106 >> ~/.ssh/known_hosts
+  deploy:
+    needs: test
+    # A manual run on another branch only tests it.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOST: ${{ secrets.STEVE_VM_HOST }}
+    steps:
+      - uses: actions/checkout@v7
 
-      # jOOQ codegen and Flyway migrate both run during `mvn package` (bound to
-      # generate-sources) and need a real, reachable MySQL - that only exists on
-      # the VM itself. So the source is synced there and built in place, exactly
-      # like the original manual process, rather than built on this runner.
-      # application-prod.properties is deliberately excluded - the VM's own
-      # real, already-configured copy is reused instead of the placeholder one
-      # from git, and it's never uploaded anywhere.
-      - name: Sync source to a build staging directory on the VM
+      - name: Prepare SSH
+        env:
+          KEY: ${{ secrets.STEVE_VM_SSH_KEY }}
         run: |
-          rsync -az --delete \
-            --exclude 'application-prod.properties' \
-            --exclude 'target' \
-            --exclude '.git' \
-            ./ azureuser@20.244.68.106:/home/azureuser/steve-deploy-staging/
+          [ -n "$HOST" ] || { echo "The STEVE_VM_HOST secret is not set"; exit 1; }
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/steve.pem)
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: Build on the VM, swap in the new WAR, restart with rollback on failure
+      # The server's own application-prod.properties holds the real settings and is never uploaded anywhere.
+      - name: Copy the source to the server
         run: |
-          ssh azureuser@20.244.68.106 '
-            set -e
-            cd /home/azureuser/steve-deploy-staging
+          rsync -az --delete -e "ssh -i $HOME/.ssh/steve.pem" \
+            --exclude 'application-prod.properties' --exclude 'target' --exclude '.git' \
+            ./ "azureuser@$HOST:steve-deploy-staging/"
 
-            cp /home/azureuser/steve-steve-3.13.0/src/main/resources/application-prod.properties \
-               src/main/resources/application-prod.properties
+      - name: Build on the server and restart SteVe
+        run: |
+          ssh -i ~/.ssh/steve.pem -o ServerAliveInterval=30 "azureuser@$HOST" \
+            'bash steve-deploy-staging/deploy/dev/dev-steve-deploy.sh'
 
-            JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./mvnw -B package -Pprod,mysql -DskipTests
-
-            cp target/steve.war /home/azureuser/steve-steve-3.13.0/target/steve.war.new
-
-            cd /home/azureuser/steve-steve-3.13.0/target
-            mv steve.war steve.war.bak
-            mv steve.war.new steve.war
-            sudo systemctl restart steve
-            sleep 5
-            if sudo systemctl is-active --quiet steve; then
-              echo "steve restarted successfully"
-              rm -f steve.war.bak
-            else
-              echo "steve failed to start on the new build - rolling back"
-              mv steve.war.bak steve.war
-              sudo systemctl restart steve
-              exit 1
-            fi
-          '
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/steve.pem

@@ -131,6 +131,23 @@ public class ChargePointRepositoryImpl implements ChargePointRepository {
     }
 
     @Override
+    public boolean advanceCommandSequence(String chargeBoxId, long commandSequence) {
+        return ctx.update(CHARGE_BOX)
+            .set(CHARGE_BOX.COMMAND_SEQUENCE, commandSequence)
+            .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))
+            .and(CHARGE_BOX.COMMAND_SEQUENCE.isNull().or(CHARGE_BOX.COMMAND_SEQUENCE.lessThan(commandSequence)))
+            .execute() == 1;
+    }
+
+    @Override
+    public Long getCommandSequence(String chargeBoxId) {
+        return ctx.select(CHARGE_BOX.COMMAND_SEQUENCE)
+            .from(CHARGE_BOX)
+            .where(CHARGE_BOX.CHARGE_BOX_ID.equal(chargeBoxId))
+            .fetchOne(CHARGE_BOX.COMMAND_SEQUENCE);
+    }
+
+    @Override
     public void updateOcppConfiguration(String chargeBoxId, String jsonNode) {
         ctx.update(CHARGE_BOX)
             .set(CHARGE_BOX.OCPP_CONFIGURATION, JSON.json(jsonNode))

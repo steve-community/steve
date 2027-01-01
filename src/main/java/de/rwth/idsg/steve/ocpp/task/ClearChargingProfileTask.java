@@ -45,6 +45,11 @@ public class ClearChargingProfileTask extends Ocpp16AndAboveTask<ClearChargingPr
     }
 
     @Override
+    public Long getCommandSequence() {
+        return params.getCommandSequence();
+    }
+
+    @Override
     public OcppCallback<ClearChargingProfileStatus> defaultCallback() {
         return new DefaultOcppCallback<ClearChargingProfileStatus>() {
             @Override

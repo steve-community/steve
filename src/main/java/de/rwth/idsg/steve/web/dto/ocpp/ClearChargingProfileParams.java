@@ -19,6 +19,7 @@
 package de.rwth.idsg.steve.web.dto.ocpp;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import ocpp.cp._2015._10.ChargingProfilePurposeType;
@@ -50,6 +51,14 @@ public class ClearChargingProfileParams extends MultipleChargePointSelect {
     private ChargingProfilePurposeType chargingProfilePurpose;
 
     private Integer stackLevel;
+
+    @Schema(description = """
+    Optional. Orders the charging limit commands of an external controller. A command is sent only if its number is higher
+    than that of every numbered command already sent to the station; otherwise it is refused and nothing is sent.
+    Requests without a number are not ordered. OCPP-J stations only.
+    """)
+    @Positive
+    private Long commandSequence;
 
     @JsonIgnore
     @AssertTrue(message = "When filtering by id, charging profile id must be set")

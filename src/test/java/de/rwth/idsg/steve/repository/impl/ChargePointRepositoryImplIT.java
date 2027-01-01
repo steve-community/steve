@@ -85,6 +85,25 @@ public class ChargePointRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
+    public void advanceCommandSequence_onlyMovesForward() {
+        Assertions.assertNull(repository.getCommandSequence(KNOWN_CHARGE_BOX_ID));
+
+        Assertions.assertTrue(repository.advanceCommandSequence(KNOWN_CHARGE_BOX_ID, 1_798_700_000_000L));
+        Assertions.assertFalse(repository.advanceCommandSequence(KNOWN_CHARGE_BOX_ID, 1_798_700_000_000L));
+        Assertions.assertFalse(repository.advanceCommandSequence(KNOWN_CHARGE_BOX_ID, 1_798_699_999_999L));
+        Assertions.assertEquals(1_798_700_000_000L, repository.getCommandSequence(KNOWN_CHARGE_BOX_ID));
+
+        Assertions.assertTrue(repository.advanceCommandSequence(KNOWN_CHARGE_BOX_ID, 1_798_700_000_001L));
+        Assertions.assertEquals(1_798_700_000_001L, repository.getCommandSequence(KNOWN_CHARGE_BOX_ID));
+    }
+
+    @Test
+    public void advanceCommandSequence_unknownStation() {
+        Assertions.assertFalse(repository.advanceCommandSequence("no-such-station", 1));
+        Assertions.assertNull(repository.getCommandSequence("no-such-station"));
+    }
+
+    @Test
     public void updateOcppConfiguration() {
         assertNoDatabaseException(() ->
             repository.updateOcppConfiguration(KNOWN_CHARGE_BOX_ID, "{\"CpoName\":\"cpo\",\"A\":\"B\"}")

@@ -48,4 +48,12 @@ public class SetChargingProfileParams extends MultipleChargePointSelect {
     """)
     @Positive
     private Integer transactionId;
+
+    @Schema(description = """
+    Optional. Orders the charging limit commands of an external controller. A command is sent only if its number is higher
+    than that of every numbered command already sent to the station; otherwise it is refused and nothing is sent.
+    Requests without a number are not ordered. OCPP-J stations only.
+    """)
+    @Positive
+    private Long commandSequence;
 }

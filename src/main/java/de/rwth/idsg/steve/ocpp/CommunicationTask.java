@@ -26,6 +26,7 @@ import de.rwth.idsg.steve.utils.StringUtils;
 import de.rwth.idsg.steve.web.dto.ocpp.ChargePointSelection;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.jetbrains.annotations.Nullable;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,6 +107,14 @@ public abstract class CommunicationTask<S extends ChargePointSelection, RESPONSE
 
     public void addCallback(OcppCallback<RESPONSE> cb) {
         callbackList.add(cb);
+    }
+
+    /**
+     * Position in the external controller's command order, or null when this task is not ordered.
+     */
+    @Nullable
+    public Long getCommandSequence() {
+        return null;
     }
 
     public boolean isFinished() {

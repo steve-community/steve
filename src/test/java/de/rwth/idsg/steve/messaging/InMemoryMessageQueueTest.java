@@ -31,6 +31,7 @@ import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
 import de.rwth.idsg.steve.ocpp.ws.pipeline.Deserializer;
 import de.rwth.idsg.steve.ocpp.ws.pipeline.IncomingPipeline;
 import de.rwth.idsg.steve.ocpp.ws.pipeline.OutgoingPipeline;
+import de.rwth.idsg.steve.repository.ChargePointRepository;
 import de.rwth.idsg.steve.repository.TaskStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -115,6 +116,7 @@ public class InMemoryMessageQueueTest {
         when(session.getId()).thenReturn("session");
         when(session.isOpen()).thenReturn(true);
         when(taskStore.get(outCall.getPayload().taskUuid())).thenReturn(task);
+        when(task.getCommandSequence()).thenReturn(null);
 
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(MessagingConfiguration.class);
@@ -122,6 +124,7 @@ public class InMemoryMessageQueueTest {
             context.registerBean(SessionContextStoreHolder.class, () -> sessionContextStoreHolder);
             context.registerBean(TaskStore.class, () -> taskStore);
             context.registerBean(FutureResponseContextStore.class, () -> futureResponseContextStore);
+            context.registerBean(ChargePointRepository.class, () -> mock(ChargePointRepository.class));
             context.register(IncomingPipeline.class, OutgoingPipeline.class);
             context.refresh();
 
@@ -177,6 +180,7 @@ public class InMemoryMessageQueueTest {
         var outCall = outCallMessage();
 
         when(taskStore.get(outCall.getPayload().taskUuid())).thenReturn(task);
+        when(task.getCommandSequence()).thenReturn(null);
         when(sessionContextStoreHolder.getOrCreate(OcppProtocol.V_16_JSON.getVersion()))
             .thenReturn(sessionContextStore);
         when(sessionContextStore.getSession("station")).thenReturn(session);
@@ -185,7 +189,8 @@ public class InMemoryMessageQueueTest {
         var pipeline = new OutgoingPipeline(
             taskStore,
             sessionContextStoreHolder,
-            futureResponseContextStore
+            futureResponseContextStore,
+            mock(ChargePointRepository.class)
         );
 
         assertThrows(RuntimeException.class, () -> pipeline.processOutCall(outCall));
@@ -205,6 +210,7 @@ public class InMemoryMessageQueueTest {
         var outCall = outCallMessage();
 
         when(taskStore.get(outCall.getPayload().taskUuid())).thenReturn(task);
+        when(task.getCommandSequence()).thenReturn(null);
         when(sessionContextStoreHolder.getOrCreate(OcppProtocol.V_16_JSON.getVersion()))
             .thenReturn(sessionContextStore);
         when(sessionContextStore.getSession("station")).thenReturn(session);
@@ -213,7 +219,8 @@ public class InMemoryMessageQueueTest {
         var pipeline = new OutgoingPipeline(
             taskStore,
             sessionContextStoreHolder,
-            futureResponseContextStore
+            futureResponseContextStore,
+            mock(ChargePointRepository.class)
         );
 
         pipeline.processOutCall(outCall);

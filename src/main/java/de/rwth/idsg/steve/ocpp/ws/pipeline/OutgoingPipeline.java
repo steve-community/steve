@@ -18,15 +18,18 @@
  */
 package de.rwth.idsg.steve.ocpp.ws.pipeline;
 
+import com.google.common.util.concurrent.Striped;
 import de.rwth.idsg.steve.SteveException;
 import de.rwth.idsg.steve.config.MessagingConfiguration;
 import de.rwth.idsg.steve.messaging.Messaging;
+import de.rwth.idsg.steve.ocpp.CommunicationTask;
 import de.rwth.idsg.steve.ocpp.ws.FutureResponseContextStore;
 import de.rwth.idsg.steve.ocpp.ws.SessionContextStoreHolder;
 import de.rwth.idsg.steve.ocpp.ws.TypeStore;
 import de.rwth.idsg.steve.ocpp.ws.WebSocketLogger;
 import de.rwth.idsg.steve.ocpp.ws.data.CommunicationContext;
 import de.rwth.idsg.steve.ocpp.ws.data.FutureResponseContext;
+import de.rwth.idsg.steve.repository.ChargePointRepository;
 import de.rwth.idsg.steve.repository.TaskStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +41,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
+import java.util.concurrent.locks.Lock;
 
 /**
  * @author Sevket Goekay <sevketgokay@gmail.com>
@@ -48,9 +52,18 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class OutgoingPipeline implements Messaging.Out.Consumer, Messaging.OutCall.Consumer {
 
+    /**
+     * API contract: the client relies on these exact texts to know that nothing was sent for its request.
+     */
+    static final String OBSOLETE_COMMAND = "Obsolete command: a command with a higher commandSequence was already sent to this station. Nothing was sent.";
+    static final String DUPLICATE_COMMAND = "Duplicate command: a command with this commandSequence was already sent to this station.";
+
     private final TaskStore taskStore;
     private final SessionContextStoreHolder sessionContextStoreHolder;
     private final FutureResponseContextStore futureResponseContextStore;
+    private final ChargePointRepository chargePointRepository;
+
+    private final Striped<Lock> commandSequenceLocks = Striped.lock(128);
 
     @ServiceActivator(inputChannel = MessagingConfiguration.OUT_CHANNEL)
     @Override
@@ -80,6 +93,24 @@ public class OutgoingPipeline implements Messaging.Out.Consumer, Messaging.OutCa
         // Reconstruct CommunicationTask from its UUID
         var task = taskStore.get(outWithCall.taskUuid());
 
+        if (task.getCommandSequence() == null) {
+            dispatch(outWithCall, task);
+            return;
+        }
+
+        // Calls reach this point in any order. Checking the sequence and sending must not be interleaved with another
+        // ordered command of the same station.
+        // shortcut: orders within one JVM, like the queues and WebSocket sessions; needs a shared lock once SteVe is clustered
+        Lock lock = commandSequenceLocks.get(outWithCall.chargeBoxId());
+        lock.lock();
+        try {
+            dispatch(outWithCall, task);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void dispatch(CommunicationContext.OutCall outWithCall, CommunicationTask<?, ?> task) {
         String webSocketSessionId = null;
         boolean responseContextStored = false;
 
@@ -102,7 +133,10 @@ public class OutgoingPipeline implements Messaging.Out.Consumer, Messaging.OutCa
             );
             responseContextStored = true;
 
-            // 2. Send the payload via WebSocket
+            // 2. Stored before sending: after a crash in between, the number counts as sent
+            checkCommandSequence(outWithCall.chargeBoxId(), task.getCommandSequence());
+
+            // 3. Send the payload via WebSocket
             if (!sendOutCall(outWithCall, session)) {
                 throw new SteveException("OCPP CALL failed");
             }
@@ -113,6 +147,18 @@ public class OutgoingPipeline implements Messaging.Out.Consumer, Messaging.OutCa
             task.failed(outWithCall.chargeBoxId(), e);
             throw e;
         }
+    }
+
+    private void checkCommandSequence(String chargeBoxId, @Nullable Long commandSequence) {
+        if (commandSequence == null || chargePointRepository.advanceCommandSequence(chargeBoxId, commandSequence)) {
+            return;
+        }
+        Long lastSent = chargePointRepository.getCommandSequence(chargeBoxId);
+        log.warn("Refused command {} for chargeBoxId '{}': the last one sent is {}", commandSequence, chargeBoxId, lastSent);
+        if (lastSent == null) {
+            throw new SteveException("The commandSequence of chargeBoxId '%s' could not be stored", chargeBoxId);
+        }
+        throw new SteveException(commandSequence < lastSent ? OBSOLETE_COMMAND : DUPLICATE_COMMAND);
     }
 
     // -------------------------------------------------------------------------

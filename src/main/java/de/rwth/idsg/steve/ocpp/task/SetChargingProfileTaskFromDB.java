@@ -44,6 +44,7 @@ public class SetChargingProfileTaskFromDB extends SetChargingProfileTask {
 
     private final int connectorId;
     private final Integer transactionId;
+    private final Long commandSequence;
     private final ChargingProfile.Details details;
     private final ChargingProfileRepository chargingProfileRepository;
 
@@ -53,8 +54,14 @@ public class SetChargingProfileTaskFromDB extends SetChargingProfileTask {
         super(params);
         this.connectorId = params.getConnectorId();
         this.transactionId = params.getTransactionId();
+        this.commandSequence = params.getCommandSequence();
         this.details = details;
         this.chargingProfileRepository = chargingProfileRepository;
+    }
+
+    @Override
+    public Long getCommandSequence() {
+        return commandSequence;
     }
 
     @Override

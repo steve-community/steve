@@ -3379,6 +3379,12 @@
 							"TxProfile"
 						]
 					},
+					"commandSequence": {
+						"type": "integer",
+						"format": "int64",
+						"description": "Optional. Orders the charging limit commands of an external controller. A command is sent only if its number is higher\nthan that of every numbered command already sent to the station; otherwise it is refused and nothing is sent.\nRequests without a number are not ordered. OCPP-J stations only.\n",
+						"exclusiveMinimum": 0
+					},
 					"connectorId": {
 						"type": "integer",
 						"format": "int32",
@@ -5189,6 +5195,12 @@
 					"chargingProfilePk": {
 						"type": "integer",
 						"format": "int32",
+						"exclusiveMinimum": 0
+					},
+					"commandSequence": {
+						"type": "integer",
+						"format": "int64",
+						"description": "Optional. Orders the charging limit commands of an external controller. A command is sent only if its number is higher\nthan that of every numbered command already sent to the station; otherwise it is refused and nothing is sent.\nRequests without a number are not ordered. OCPP-J stations only.\n",
 						"exclusiveMinimum": 0
 					},
 					"connectorId": {

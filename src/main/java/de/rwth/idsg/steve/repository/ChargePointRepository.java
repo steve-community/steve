@@ -58,6 +58,15 @@ public interface ChargePointRepository {
 
     void addChargePointList(List<String> chargeBoxIdList);
     int addChargePoint(ChargePointFormForCreate form);
+    /**
+     * Stores the sequence only if it is higher than the stored one, in one atomic statement.
+     *
+     * @return false if it is not higher (or the station is unknown); nothing is changed then
+     */
+    boolean advanceCommandSequence(String chargeBoxId, long commandSequence);
+
+    @Nullable Long getCommandSequence(String chargeBoxId);
+
     void updateChargePoint(ChargePointFormForUpdate form);
     void deleteChargePoint(int chargeBoxPk);
 }

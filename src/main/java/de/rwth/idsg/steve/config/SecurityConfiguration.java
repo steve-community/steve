@@ -87,7 +87,10 @@ public class SecurityConfiguration {
             .csrf(k -> k.disable())
             .sessionManagement(k -> k.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilter(new BasicAuthenticationFilter(apiAuthenticationManager, apiAuthenticationManager))
-            .authorizeHttpRequests(k -> k.anyRequest().authenticated())
+            .authorizeHttpRequests(k -> k
+                .requestMatchers(SteveProperties.API_MAPPING + "/v1/webUsers", SteveProperties.API_MAPPING + "/v1/webUsers/**")
+                .hasAuthority("ADMIN")
+                .anyRequest().authenticated())
             .build();
     }
 }

@@ -99,16 +99,24 @@ public class IncomingMessageIdStore {
         }
 
         long fingerprint = MURMUR3_128.hashString(messageId, StandardCharsets.UTF_8).asLong();
-        boolean success = set.add(fingerprint);
-        if (!success) {
+
+        // Check BEFORE mutating the set: when the cap is exceeded, the rejected fingerprint must
+        // not stay in the set. If the session outlives this exception (the incoming pipeline runs
+        // on the ocppInExecutor, so the error handling cannot close the session synchronously),
+        // the set still stays bounded at the cap. https://github.com/steve-community/steve/issues/2219
+        if (maxTrackedMessageIdsPerSession != null && set.size() >= maxTrackedMessageIdsPerSession) {
+            if (!set.contains(fingerprint)) {
+                throw new SteveException(
+                    "Incoming CALL messageId limit of %s exceeded for session '%s'",
+                    maxTrackedMessageIdsPerSession, webSocketSessionId
+                );
+            }
             return false;
         }
 
-        if (maxTrackedMessageIdsPerSession != null && set.size() > maxTrackedMessageIdsPerSession) {
-            throw new SteveException(
-                "Incoming CALL messageId limit of %s exceeded for session '%s'",
-                maxTrackedMessageIdsPerSession, webSocketSessionId
-            );
+        boolean success = set.add(fingerprint);
+        if (!success) {
+            return false;
         }
         return true;
     }

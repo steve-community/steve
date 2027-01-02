@@ -113,6 +113,37 @@ public class ChargingProfileRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
+    public void getOverviewConnectorIdIsTheEvseIdNotTheInternalConnectorRow() {
+        // OCPP 1.x: the connector number is EVSE.EVSE_ID. The EVSE_CONNECTOR row is an internal
+        // detail and is always created with connector_id 1, whatever the connector number is.
+        Integer profilePk = repository.add(chargingProfileForm());
+        repository.setProfile(profilePk, KNOWN_CHARGE_BOX_ID, 2);
+
+        var form = new ChargingProfileQueryForm();
+        form.setConnectorId(2);
+        var rows = repository.getOverview(form);
+        Assertions.assertEquals(1, rows.size());
+        Assertions.assertEquals(profilePk, rows.get(0).getChargingProfilePk());
+
+        form.setConnectorId(1);
+        Assertions.assertTrue(repository.getOverview(form).isEmpty(),
+            "A profile assigned to connector 2 must not match a connectorId=1 filter");
+    }
+
+    @Test
+    public void getOverviewActiveIncludesProfilesWithoutValidFrom() {
+        // chargingProfileForm() sets no validFrom; a TxProfile without validity bounds is active now.
+        Integer profilePk = repository.add(chargingProfileForm());
+        Assertions.assertNotNull(profilePk);
+
+        var form = new ChargingProfileQueryForm();
+        form.setActive(true);
+        var rows = repository.getOverview(form);
+        Assertions.assertEquals(1, rows.size());
+        Assertions.assertEquals(profilePk, rows.get(0).getChargingProfilePk());
+    }
+
+    @Test
     public void getDetails() {
         Integer profilePk = repository.add(chargingProfileForm());
         var details = assertNoDatabaseException(() -> repository.getDetails(profilePk));

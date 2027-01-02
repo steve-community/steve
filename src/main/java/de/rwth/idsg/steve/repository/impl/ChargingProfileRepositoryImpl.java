@@ -53,7 +53,6 @@ import static jooq.steve.db.Tables.CHARGING_PROFILE;
 import static jooq.steve.db.Tables.CHARGING_SCHEDULE_PERIOD;
 import static jooq.steve.db.Tables.CONNECTOR_CHARGING_PROFILE;
 import static jooq.steve.db.Tables.EVSE;
-import static jooq.steve.db.Tables.EVSE_CONNECTOR;
 import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
 
 /**
@@ -239,14 +238,16 @@ public class ChargingProfileRepositoryImpl implements ChargingProfileRepository 
                 assignment = assignment.and(EVSE.CHARGE_BOX_ID.eq(form.getChargeBoxId()));
             }
             if (form.getConnectorId() != null) {
-                assignment = assignment.and(EVSE_CONNECTOR.CONNECTOR_ID.eq(form.getConnectorId()));
+                // The user-facing connector number is EVSE.EVSE_ID. The EVSE_CONNECTOR row is an
+                // internal detail and is always created with connector_id 1, no matter which
+                // connector the profile is assigned to.
+                assignment = assignment.and(EVSE.EVSE_ID.eq(form.getConnectorId()));
             }
             conditions = conditions.and(
                 DSL.exists(
                     ctx.selectOne()
                        .from(CONNECTOR_CHARGING_PROFILE)
                        .join(EVSE).on(EVSE.EVSE_PK.eq(CONNECTOR_CHARGING_PROFILE.EVSE_PK))
-                       .join(EVSE_CONNECTOR).on(EVSE_CONNECTOR.EVSE_PK.eq(CONNECTOR_CHARGING_PROFILE.EVSE_PK))
                        .where(CONNECTOR_CHARGING_PROFILE.CHARGING_PROFILE_PK.eq(CHARGING_PROFILE.CHARGING_PROFILE_PK))
                        .and(assignment)
                 )
@@ -255,7 +256,9 @@ public class ChargingProfileRepositoryImpl implements ChargingProfileRepository 
 
         if (Boolean.TRUE.equals(form.getActive())) {
             DateTime now = DateTime.now();
-            conditions = conditions.and(CHARGING_PROFILE.VALID_FROM.le(now))
+            // A profile without validity bounds (a TxProfile, typically) is active now.
+            conditions = conditions.and(CHARGING_PROFILE.VALID_FROM.isNull()
+                                         .or(CHARGING_PROFILE.VALID_FROM.le(now)))
                                    .and(CHARGING_PROFILE.VALID_TO.isNull()
                                         .or(CHARGING_PROFILE.VALID_TO.ge(now)));
         }

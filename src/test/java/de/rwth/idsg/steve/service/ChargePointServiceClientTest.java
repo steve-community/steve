@@ -34,6 +34,8 @@ import de.rwth.idsg.steve.repository.ReservationRepository;
 import de.rwth.idsg.steve.repository.TaskStore;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.ChangeConfigurationParams;
+import de.rwth.idsg.steve.web.dto.ocpp.CancelReservationParams;
+import de.rwth.idsg.steve.web.dto.ocpp.DeleteCertificateParams;
 import de.rwth.idsg.steve.web.dto.ocpp.GetLogParams;
 import de.rwth.idsg.steve.web.dto.ocpp.MultipleChargePointSelect;
 import de.rwth.idsg.steve.web.dto.ocpp.RemoteStopTransactionParams;
@@ -104,6 +106,12 @@ public class ChargePointServiceClientTest {
     /** An executor that processes the work on the calling thread. */
     private final TaskExecutor directExecutor = Runnable::run;
 
+    private static final String STATION_A = "station-a";
+    private static final int OWN_RESERVATION_ID = 7;
+    private static final int OTHER_RESERVATION_ID = 8;
+    private static final long OWN_CERTIFICATE_ID = 29L;
+    private static final long OTHER_CERTIFICATE_ID = 30L;
+
     @Test
     public void clearCache_storesTaskBeforeSchedulingIt() {
         var params = new MultipleChargePointSelect();
@@ -118,6 +126,66 @@ public class ChargePointServiceClientTest {
         order.verify(taskStore).add(taskCaptor.capture());
         order.verify(taskExecutor).execute(any(Runnable.class));
         assertEquals(42, taskId);
+    }
+
+    @Test
+    public void cancelReservation_rejectsAReservationOfAnotherStation() {
+        var params = new CancelReservationParams();
+        params.selectStations(STATION_A);
+        params.setReservationId(OTHER_RESERVATION_ID);
+        when(reservationRepository.getActiveReservationIds(STATION_A)).thenReturn(List.of(OWN_RESERVATION_ID));
+
+        assertThrows(SteveException.BadRequest.class, () -> client.cancelReservation(params));
+
+        verifyNoInteractions(invoker, taskStore);
+    }
+
+    @Test
+    public void cancelReservation_acceptsAReservationOfTheStation() {
+        // process the scheduled communication on the calling thread
+        ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
+
+        var params = new CancelReservationParams();
+        params.selectStations(STATION_A);
+        params.setReservationId(OWN_RESERVATION_ID);
+        stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, STATION_A));
+        when(reservationRepository.getActiveReservationIds(STATION_A)).thenReturn(List.of(OWN_RESERVATION_ID));
+        when(taskStore.add(any(CommunicationTask.class))).thenReturn(42);
+
+        int taskId = client.cancelReservation(params);
+
+        assertEquals(42, taskId);
+        verify(invoker, times(1)).cancelReservation(any(), any());
+    }
+
+    @Test
+    public void deleteCertificate_rejectsACertificateOfAnotherStation() {
+        var params = new DeleteCertificateParams();
+        params.selectStations(STATION_A);
+        params.setInstalledCertificateId(OTHER_CERTIFICATE_ID);
+        when(certificateRepository.getInstalledCertificateIds(STATION_A)).thenReturn(List.of(OWN_CERTIFICATE_ID));
+
+        assertThrows(SteveException.BadRequest.class, () -> client.deleteCertificate(params));
+
+        verifyNoInteractions(invoker, taskStore);
+    }
+
+    @Test
+    public void deleteCertificate_acceptsACertificateOfTheStation() {
+        // process the scheduled communication on the calling thread
+        ReflectionTestUtils.setField(client, "taskExecutor", directExecutor);
+
+        var params = new DeleteCertificateParams();
+        params.selectStations(STATION_A);
+        params.setInstalledCertificateId(OWN_CERTIFICATE_ID);
+        stationsAre(new ChargePointSelect(OcppProtocol.V_16_JSON, STATION_A));
+        when(certificateRepository.getInstalledCertificateIds(STATION_A)).thenReturn(List.of(OWN_CERTIFICATE_ID));
+        when(taskStore.add(any(CommunicationTask.class))).thenReturn(42);
+
+        int taskId = client.deleteCertificate(params);
+
+        assertEquals(42, taskId);
+        verify(invoker, times(1)).deleteCertificate(any(), any());
     }
 
     @Test

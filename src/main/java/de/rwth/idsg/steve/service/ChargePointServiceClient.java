@@ -413,6 +413,7 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int cancelReservation(CancelReservationParams params,
                                        OcppCallback<CancelReservationStatus>... callbacks) {
+        validateReservationAtStation(params);
         var stations = lookUpStations(params);
         var task = new CancelReservationTask(params, reservationRepository);
 
@@ -561,6 +562,7 @@ public class ChargePointServiceClient {
     @SafeVarargs
     public final int deleteCertificate(DeleteCertificateParams params,
                                        OcppCallback<DeleteCertificateStatusEnumType>... callbacks) {
+        validateCertificateAtStation(params);
         var stations = lookUpStations(params);
         var task = new DeleteCertificateTask(params, certificateRepository);
 
@@ -600,6 +602,40 @@ public class ChargePointServiceClient {
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * A reservation exists at exactly one station. Scoping the request here protects every
+     * entry point (REST API and web UI forms alike) from a mismatched
+     * (chargeBoxId, reservationId) pair cancelling another station's reservation.
+     */
+    private void validateReservationAtStation(CancelReservationParams params) {
+        Integer reservationId = params.getReservationId();
+        if (reservationId == null) {
+            return; // not this method's responsibility
+        }
+
+        String chargeBoxId = params.getChargeBoxIdList().getFirst();
+        if (!reservationRepository.getActiveReservationIds(chargeBoxId).contains(reservationId)) {
+            throw new SteveException.BadRequest("This reservation is not active at this station.");
+        }
+    }
+
+    /**
+     * An installed certificate exists at exactly one station. Scoping the request here protects
+     * every entry point from a mismatched (chargeBoxId, installedCertificateId) pair deleting
+     * another station's certificate row.
+     */
+    private void validateCertificateAtStation(DeleteCertificateParams params) {
+        Long installedCertificateId = params.getInstalledCertificateId();
+        if (installedCertificateId == null) {
+            return; // not this method's responsibility
+        }
+
+        String chargeBoxId = params.getChargeBoxIdList().getFirst();
+        if (!certificateRepository.getInstalledCertificateIds(chargeBoxId).contains(installedCertificateId)) {
+            throw new SteveException.BadRequest("This certificate is not installed at this station.");
+        }
+    }
 
     private Map<String, ChargePointSelect> lookUpStations(ChargePointSelection params) {
         return lookUpStations(params, STATUS_FILTER_DEFAULT);

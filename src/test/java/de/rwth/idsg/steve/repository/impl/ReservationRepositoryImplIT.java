@@ -167,6 +167,53 @@ public class ReservationRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
+    public void usedBySiblingIdTag() {
+        // The reservation is on one child tag, the transaction starts with a sibling child
+        // tag: both share the same non-null parentIdTag (TC_053_CSMS).
+        String parentIdTag = KNOWN_OCPP_TAG + "_parent";
+        String siblingIdTag = KNOWN_OCPP_TAG + "_sibling";
+
+        dslContext.insertInto(OCPP_TAG)
+            .set(OCPP_TAG.ID_TAG, parentIdTag)
+            .onDuplicateKeyIgnore()
+            .execute();
+        dslContext.insertInto(OCPP_TAG)
+            .set(OCPP_TAG.ID_TAG, siblingIdTag)
+            .onDuplicateKeyIgnore()
+            .execute();
+
+        dslContext.update(OCPP_TAG)
+            .set(OCPP_TAG.PARENT_ID_TAG, parentIdTag)
+            .where(OCPP_TAG.ID_TAG.eq(KNOWN_OCPP_TAG))
+            .execute();
+        dslContext.update(OCPP_TAG)
+            .set(OCPP_TAG.PARENT_ID_TAG, parentIdTag)
+            .where(OCPP_TAG.ID_TAG.eq(siblingIdTag))
+            .execute();
+
+        useReservation(1, KNOWN_OCPP_TAG, siblingIdTag);
+    }
+
+    @Test
+    public void usedWhenChildStartsParentReservation() {
+        // The reservation is on the parent tag, the transaction starts with one of its
+        // children (TC_053_CSMS).
+        String parentIdTag = KNOWN_OCPP_TAG + "_parent";
+
+        dslContext.insertInto(OCPP_TAG)
+            .set(OCPP_TAG.ID_TAG, parentIdTag)
+            .onDuplicateKeyIgnore()
+            .execute();
+
+        dslContext.update(OCPP_TAG)
+            .set(OCPP_TAG.PARENT_ID_TAG, parentIdTag)
+            .where(OCPP_TAG.ID_TAG.eq(KNOWN_OCPP_TAG))
+            .execute();
+
+        useReservation(1, parentIdTag, KNOWN_OCPP_TAG);
+    }
+
+    @Test
     public void cancelActiveReservations() {
         Integer id = repository.insert(insertReservationParams(1));
         repository.accepted(id);
@@ -222,7 +269,11 @@ public class ReservationRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     private void useReservation(int reservationConnectorId, String idTagFromTransaction) {
-        Integer id = repository.insert(insertReservationParams(reservationConnectorId));
+        useReservation(reservationConnectorId, KNOWN_OCPP_TAG, idTagFromTransaction);
+    }
+
+    private void useReservation(int reservationConnectorId, String reservationIdTag, String idTagFromTransaction) {
+        Integer id = repository.insert(insertReservationParams(reservationConnectorId, reservationIdTag));
         repository.accepted(id);
 
         Integer connectorPk = dslContext.select(EVSE.EVSE_PK)
@@ -278,10 +329,14 @@ public class ReservationRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     private static InsertReservationParams insertReservationParams(int connectorId) {
+        return insertReservationParams(connectorId, KNOWN_OCPP_TAG);
+    }
+
+    private static InsertReservationParams insertReservationParams(int connectorId, String idTag) {
         return InsertReservationParams.builder()
             .chargeBoxId(KNOWN_CHARGE_BOX_ID)
             .connectorId(connectorId)
-            .idTag(KNOWN_OCPP_TAG)
+            .idTag(idTag)
             .startTimestamp(DateTime.now())
             .expiryTimestamp(DateTime.now().plusHours(1))
             .build();

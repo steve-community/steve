@@ -176,16 +176,34 @@ public class ReservationRepositoryImpl implements ReservationRepository {
         }
 
         // -------------------------------------------------------------------------
-        // 1. idTagFromTransaction can either be the exact same idTag that reserved or the parent of this idTag
+        // 1. The transaction's idTag can be the exact same idTag that reserved, or any tag
+        // related through parentIdTag, mirroring OcppTagService.areIdTagsRelatedByParent:
+        // the reservation's tag may be the transaction tag itself, its parent, its child,
+        // or a sibling sharing the same non-null parent.
         // https://github.com/steve-community/steve/issues/2015
+        // https://github.com/steve-community/steve/issues/2218
         // TC_053_CSMS: Use a reserved Connector with parentIdTag
         // -------------------------------------------------------------------------
 
-        var selectChildrenOfParent = DSL.select(OCPP_TAG.ID_TAG)
-            .from(OCPP_TAG)
-            .where(OCPP_TAG.PARENT_ID_TAG.eq(params.getIdTag()));
+        var txTag = params.getIdTag();
 
-        var idTagCondition = RESERVATION.ID_TAG.equal(params.getIdTag()).or(RESERVATION.ID_TAG.in(selectChildrenOfParent));
+        var selectChildrenOfTxTag = DSL.select(OCPP_TAG.ID_TAG)
+            .from(OCPP_TAG)
+            .where(OCPP_TAG.PARENT_ID_TAG.eq(txTag));
+
+        var selectParentOfTxTag = DSL.select(OCPP_TAG.PARENT_ID_TAG)
+            .from(OCPP_TAG)
+            .where(OCPP_TAG.ID_TAG.eq(txTag))
+            .and(OCPP_TAG.PARENT_ID_TAG.isNotNull());
+
+        var selectSiblingsOfTxTag = DSL.select(OCPP_TAG.ID_TAG)
+            .from(OCPP_TAG)
+            .where(OCPP_TAG.PARENT_ID_TAG.in(selectParentOfTxTag));
+
+        var idTagCondition = RESERVATION.ID_TAG.equal(txTag)
+            .or(RESERVATION.ID_TAG.in(selectChildrenOfTxTag))
+            .or(RESERVATION.ID_TAG.in(selectParentOfTxTag))
+            .or(RESERVATION.ID_TAG.in(selectSiblingsOfTxTag));
 
         // -------------------------------------------------------------------------
         // 2. incoming connectorId is where the transaction started. but reservation can be on a specific connector

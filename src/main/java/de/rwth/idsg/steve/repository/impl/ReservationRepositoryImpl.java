@@ -45,7 +45,6 @@ import java.util.Set;
 import static de.rwth.idsg.steve.repository.impl.RepositoryUtils.ocppTagByUserIdQuery;
 import static jooq.steve.db.tables.ChargeBox.CHARGE_BOX;
 import static jooq.steve.db.tables.Evse.EVSE;
-import static jooq.steve.db.tables.EvseConnector.EVSE_CONNECTOR;
 import static jooq.steve.db.tables.OcppTag.OCPP_TAG;
 import static jooq.steve.db.tables.Reservation.RESERVATION;
 
@@ -91,14 +90,10 @@ public class ReservationRepositoryImpl implements ReservationRepository {
         }
 
         if (form.isConnectorIdSet()) {
-            selectQuery.addConditions(
-                DSL.exists(
-                    ctx.selectOne()
-                       .from(EVSE_CONNECTOR)
-                       .where(EVSE_CONNECTOR.EVSE_PK.eq(RESERVATION.EVSE_PK))
-                       .and(EVSE_CONNECTOR.CONNECTOR_ID.eq(form.getConnectorId()))
-                )
-            );
+            // The user-facing connector number is EVSE.EVSE_ID. The EVSE_CONNECTOR row is an
+            // internal detail and is always created with connector_id 1, no matter which
+            // connector the reservation is on.
+            selectQuery.addConditions(EVSE.EVSE_ID.eq(form.getConnectorId()));
         }
 
         if (form.isChargeBoxIdSet()) {

@@ -185,6 +185,24 @@ public class ReservationRepositoryImplIT extends AbstractRepositoryITBase {
     }
 
     @Test
+    public void getReservationsConnectorIdIsTheEvseIdNotTheInternalConnectorRow() {
+        // OCPP 1.x: the connector number lives in evse.evse_id. The evse_connector row of every
+        // evse is created with connector_id 1, so filtering on it mismatches every connector.
+        Integer reservationPk = repository.insert(insertReservationParams(2));
+        Assertions.assertNotNull(reservationPk);
+
+        var form = new ReservationQueryForm();
+        form.setConnectorId(2);
+        var rows = repository.getReservations(form);
+        Assertions.assertEquals(1, rows.size());
+        Assertions.assertEquals(2, rows.get(0).getConnectorId());
+
+        form.setConnectorId(1);
+        Assertions.assertTrue(repository.getReservations(form).isEmpty(),
+            "A reservation on connector 2 must not match a connectorId=1 filter");
+    }
+
+    @Test
     public void auditTimestamps() {
         Integer connectorPk = dslContext.select(EVSE.EVSE_PK)
             .from(EVSE)
